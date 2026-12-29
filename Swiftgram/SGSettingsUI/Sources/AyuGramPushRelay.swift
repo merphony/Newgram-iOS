@@ -26,7 +26,7 @@ enum AyuGramPushRelay {
     }
 
     private static var activeKey: String? {
-        guard AyuGramServer.isEnabled, let barkKey, !barkKey.isEmpty else {
+        guard AyuGramServer.isPushEnabled, let barkKey, !barkKey.isEmpty else {
             return nil
         }
         return barkKey
@@ -99,7 +99,7 @@ enum AyuGramPushRelay {
 
     private static func subscription(barkKey: String, account: EnginePeer.Id? = nil) -> String {
         let keys = subscriptionKeys()
-        let endpoint = AyuGramServer.address + "/p/" + base64url(keys + Data(barkKey.utf8)) + (account.map { "?a=" + ayuGramPushAccountTag($0) } ?? "")
+        let endpoint = AyuGramServer.pushAddress + "/p/" + base64url(keys + Data(barkKey.utf8)) + (account.map { "?a=" + ayuGramPushAccountTag($0) } ?? "")
         let json: [String: Any] = ["endpoint": endpoint, "keys": ["p256dh": base64url(keys.subdata(in: 32 ..< 97)), "auth": base64url(keys.subdata(in: 97 ..< 113))]]
         guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys, .withoutEscapingSlashes]) else {
             return ""
@@ -212,7 +212,7 @@ enum AyuGramPushRelay {
                 defaults.removeObject(forKey: disablePendingKey)
             }
         }
-        let desiredKey = AyuGramServer.isEnabled ? barkKey : nil
+        let desiredKey = AyuGramServer.isPushEnabled ? barkKey : nil
         var requests: [Signal<RegistrationResult, NoError>] = []
         for target in targets {
             let id = target.id
@@ -358,7 +358,7 @@ enum AyuGramPushRelay {
         }
         let ack = UserDefaults.standard.stringArray(forKey: ackDefaultsKey) ?? []
         let json: [String: Any] = ["barkKey": barkKey, "ack": ack]
-        guard let url = AyuGramServer.url("/deleted/" + activityId(barkKey: barkKey)), let body = try? JSONSerialization.data(withJSONObject: json) else {
+        guard let url = AyuGramServer.pushURL("/deleted/" + activityId(barkKey: barkKey)), let body = try? JSONSerialization.data(withJSONObject: json) else {
             return
         }
         collecting = true
@@ -400,7 +400,7 @@ enum AyuGramPushRelay {
     /// Removes the notifications of chats that are read by now, or where the last message is
     /// the user's own: read on another device, or answered from anywhere.
     static func clearReadChats() {
-        guard let context = collectContext, let barkKey = activeKey, let url = AyuGramServer.url("/shown/" + activityId(barkKey: barkKey)), let body = try? JSONSerialization.data(withJSONObject: ["barkKey": barkKey]) else {
+        guard let context = collectContext, let barkKey = activeKey, let url = AyuGramServer.pushURL("/shown/" + activityId(barkKey: barkKey)), let body = try? JSONSerialization.data(withJSONObject: ["barkKey": barkKey]) else {
             return
         }
         var request = URLRequest(url: url)
@@ -540,7 +540,7 @@ enum AyuGramPushRelay {
     }
 
     private static func post(path: String, body: Data) {
-        guard let url = AyuGramServer.url(path) else {
+        guard let url = AyuGramServer.pushURL(path) else {
             return
         }
         var request = URLRequest(url: url)
@@ -567,7 +567,7 @@ enum AyuGramPushRelay {
 func ayuGramSetUpBark(context: AccountContext, present: @escaping (ViewController) -> Void) {
     let data = context.sharedContext.currentPresentationData.with { $0 }
     let locale = data.strings.baseLanguageCode
-    guard AyuGramServer.isEnabled else {
+    guard AyuGramServer.isPushEnabled else {
         ayuGramWithServer(context: context, present: present) {
             ayuGramSetUpBark(context: context, present: present)
         }

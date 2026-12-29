@@ -6,6 +6,8 @@ public enum AyuGramServer {
     /// The relay's source is in `push-relay`; put the address of your own copy here to turn it on.
     public static let address = "https://relay.newgram.invalid"
     public static let isAvailable = !AyuGramServer.address.hasSuffix(".invalid")
+    /// Newgram's own relay for notifications through Bark, and nothing else: its source is in `newgram-push`.
+    public static let pushAddress = "https://newgram-push.newgram-merphony.workers.dev"
     public static let didChange = Notification.Name("AyuGram.Server.didChange")
 
     private static let offKey = "ayuGram.server.off"
@@ -23,6 +25,17 @@ public enum AyuGramServer {
 
     public static var isEnabled: Bool {
         return AyuGramServer.isAvailable && !AyuGramServer.isExtension && !UserDefaults.standard.bool(forKey: AyuGramServer.offKey)
+    }
+
+    public static var isPushEnabled: Bool {
+        return !AyuGramServer.pushAddress.hasSuffix(".invalid") && !AyuGramServer.isExtension
+    }
+
+    public static func pushURL(_ path: String) -> URL? {
+        guard AyuGramServer.isPushEnabled else {
+            return nil
+        }
+        return URL(string: AyuGramServer.pushAddress + path)
     }
 
     public static func setEnabled(_ value: Bool) {

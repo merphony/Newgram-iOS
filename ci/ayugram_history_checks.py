@@ -159,12 +159,12 @@ def check_deleted_chats(source: Path):
 
 def check_push_relay(source: Path):
     relay = (source / 'Swiftgram/SGSettingsUI/Sources/AyuGramPushRelay.swift').read_text()
-    worker = (source / 'push-relay/worker.js').read_text()
+    worker = (source / 'newgram-push/worker.js').read_text()
     # The app and the relay agree on the endpoint layout: d (32) | public key (65) | auth (16) | Bark key.
     assert 'keys.count == 113' in relay and 'subdata(in: 32 ..< 97)' in relay and 'subdata(in: 97 ..< 113)' in relay
     assert 'blob.slice(113)' in worker and 'blob.slice(32, 97)' in worker
     server = (source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramServer.swift').read_text()
-    assert re.search(r'address = "https://[^"]+"', server) and 'AyuGramServer.address + "/p/"' in relay, 'The relay address is set'
+    assert re.search(r'pushAddress = "https://[^"]+"', server) and 'AyuGramServer.pushAddress + "/p/"' in relay, 'The relay address is set'
     assert 'AyuGramPushRelay.renew(context: context)' in (source / 'Swiftgram/SGSettingsUI/Sources/AyuGramUpdatePrompt.swift').read_text()
     for plist in ['Telegram-iOS/Info.plist', 'Telegram-iOS/InfoBazel.plist', 'BUILD']:
         text = (source / 'Telegram' / plist).read_text()
@@ -172,6 +172,7 @@ def check_push_relay(source: Path):
         assert '<string>bark</string>' in text, 'AyuGram can tell whether Bark is installed'
     assert 'apps.apple.com/app/id1403753865' in relay, 'Without Bark its App Store page opens'
     subprocess.run(['node', 'push-relay/test.mjs'], cwd=source, check=True)
+    subprocess.run(['node', 'newgram-push/test.mjs'], cwd=source, check=True)
 
 
 def check_deferred_reads(source: Path):

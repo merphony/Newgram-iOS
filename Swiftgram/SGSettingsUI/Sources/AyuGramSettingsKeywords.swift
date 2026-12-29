@@ -95,6 +95,7 @@ let ayuSearchLinkKeywords: [String: [String]] = [
     "openById": ["профиль по id", "открыть по id", "айди", "найти по айди", "id", "user id", "profile by id", "open by id"],
     "floatingWindow": ["плавающее окно", "картинка в картинке", "пип", "pip", "floating", "bubble", "picture in picture"],
     "voiceEffects": ["эффекты голоса", "изменение голоса", "голосовые", "робот", "бурундук", "эквалайзер", "мат", "запикивание", "цензура", "voice effects", "voice changer", "robot", "equalizer", "bleep", "swearing", "profanity", "фильтр мата", "зміна голосу"],
+    "barkPush": ["уведомления", "пуши", "bark", "барк", "push", "notifications", "сповіщення"],
     "notificationRules": ["уведомления", "тихие часы", "не беспокоить", "ночью без звука", "ключевые слова", "фильтр уведомлений", "удалённые сообщения", "удаленные сообщения", "изменённые сообщения", "удалённый чат", "сповіщення", "тихі години", "notifications", "quiet hours", "do not disturb", "keywords", "keyword filter", "deleted messages", "edited messages", "deleted chat", "отключить уведомления", "не турбувати", "mute"],
     "profileDesigner": ["дизайнер профиля", "раскладка", "designer", "layout"],
     "spotify": ["спотифай", "музыка", "сейчас играет", "spotify", "music", "now playing"],

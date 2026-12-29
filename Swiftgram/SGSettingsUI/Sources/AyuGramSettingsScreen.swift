@@ -79,7 +79,7 @@ private enum AyuScreenToggle: Equatable {
 }
 
 private enum AyuScreenLink: Equatable {
-    case history, appearance, effects, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, donate, plugins, supporter, video, profileExtras, deepLinks, hiddenChats, exportSettings, importSettings, ghostExceptions, sendingSettings, swiftgram, swiftgramPro, panels, readAllMessages, chatListLook, fakeLocation, floatingWindow, notificationRules, openById, voiceEffects
+    case history, appearance, effects, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, donate, plugins, supporter, video, profileExtras, deepLinks, hiddenChats, exportSettings, importSettings, ghostExceptions, sendingSettings, swiftgram, swiftgramPro, panels, readAllMessages, chatListLook, fakeLocation, floatingWindow, notificationRules, barkPush, openById, voiceEffects
     case page(AyuScreenPage)
     case profileDesigner
     case spotify
@@ -408,6 +408,9 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     entries.append(.link(id: 4385, section: .chats, link: .floatingWindow, symbol: "pip.fill", tint: .blue, title: s("Ayu.Floating.Title"), label: s(AyuGramFloatingCorner.current.titleKey)))
     let notifyRules = AyuGramNotificationRules.current
     entries.append(.link(id: 4386, section: .chats, link: .notificationRules, symbol: "bell.badge.fill", tint: .red, title: s("Ayu.NotifyRules.Title"), label: notifyRules.quietHours || notifyRules.keywordFilter || notifyRules.alertsEnabled ? s("Ayu.NotifyRules.On") : ""))
+    if AyuGramServer.isPushEnabled {
+        entries.append(.link(id: 4390, section: .chats, link: .barkPush, symbol: "bell.fill", tint: .orange, title: s("Ayu.BarkSetUp"), label: (AyuGramPushRelay.barkKey ?? "").isEmpty ? "" : "✓"))
+    }
     entries.append(.link(id: 4389, section: .chats, link: .searchEngine, symbol: "magnifyingglass", tint: .blue, title: s("Ayu.SearchEngine"), label: AyuGramSearchEngine.current.title))
     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
 
@@ -761,6 +764,8 @@ private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, pus
         } else {
             present(context.sharedContext.makeSGUpdateIOSController())
         }
+    case .barkPush:
+        ayuGramSetUpBark(context: context, present: present)
     case .hiddenChats:
         ayuGramHiddenChatsMenu(context: context, push: push, present: present)
     case .spotify:
@@ -1127,6 +1132,7 @@ private let ayuDeepTargets: [(String, AyuDeepTarget, String, Bool)] = [
     ("panels", .link(.panels), "Ayu.Panels.Title", false),
     ("readall", .link(.readAllMessages), "Ayu.ReadAll.Title", false),
     ("fakelocation", .link(.fakeLocation), "Ayu.FakeLocation.Title", false),
+    ("bark", .link(.barkPush), "Ayu.BarkSetUp", false),
     ("notifyrules", .link(.notificationRules), "Ayu.NotifyRules.Title", false),
     ("openbyid", .link(.openById), "Ayu.OpenById.Title", false),
     ("voiceeffects", .link(.voiceEffects), "Ayu.VoiceFx.Title", false),
