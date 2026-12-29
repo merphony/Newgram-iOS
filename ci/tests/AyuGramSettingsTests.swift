@@ -1,0 +1,178 @@
+import Foundation
+
+// Isolate the new Foundation-only store from unrelated application dependencies.
+final class SGSimpleSettings {
+    static let shared = SGSimpleSettings()
+    let ayuGram = AyuGramSettings()
+}
+
+@main
+struct AyuGramSettingsTests {
+    static func main() {
+        let suite = "AyuGramTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = AyuGramSettings(defaults: defaults)
+        assert(store.snapshot == AyuGramPrivacySettings())
+        store.update { $0.antiTyping = true; $0.ghostMode = true }
+        let ghost = store.snapshot
+        assert(ghost.suppressRead && ghost.suppressOnline && ghost.suppressTyping)
+        assert(ghost.suppressRecording && ghost.suppressUploading && ghost.suppressStoryViews)
+        assert(ghost.messageHistory && AyuGramPrivacySettings().messageHistory, "Deleted, disappearing and one-time messages are kept by default")
+        store.update { $0.messageHistory = false }
+        assert(!AyuGramSettings(defaults: defaults).snapshot.messageHistory, "Message history stays off after it is turned off")
+        store.update { $0.messageHistory = true }
+        store.update { $0.ghostMode = false }
+        assert(store.snapshot.suppressTyping && !store.snapshot.suppressRead)
+        assert(AyuGramSettings(defaults: defaults).snapshot == store.snapshot)
+
+        // Concurrent modifications of distinct fields must not overwrite one another.
+        DispatchQueue.concurrentPerform(iterations: 4) { index in
+            store.update { value in
+                switch index {
+                case 0: value.antiRead = true
+                case 1: value.antiOnline = true
+                case 2: value.antiRecording = true
+                default: value.antiUploading = true
+                }
+            }
+        }
+        assert(store.snapshot.suppressRead && store.snapshot.suppressOnline)
+        assert(store.snapshot.suppressRecording && store.snapshot.suppressUploading)
+        var observed = false
+        let observer = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: nil) { _ in
+            // This would deadlock if changes were published while holding the store lock.
+            observed = store.snapshot.storyPrivacy
+        }
+        store.update { $0.storyPrivacy = true }
+        NotificationCenter.default.removeObserver(observer)
+        assert(observed)
+
+        // The notification service has only the app group copy and must see changes made after it started.
+        let appSuite = "AyuGramTests.app.\(UUID().uuidString)", groupSuite = "AyuGramTests.group.\(UUID().uuidString)", extensionSuite = "AyuGramTests.ext.\(UUID().uuidString)"
+        let appDefaults = UserDefaults(suiteName: appSuite)!, groupDefaults = UserDefaults(suiteName: groupSuite)!, extensionDefaults = UserDefaults(suiteName: extensionSuite)!
+        defer { [appSuite, groupSuite, extensionSuite].forEach { UserDefaults.standard.removePersistentDomain(forName: $0) } }
+        AyuGramSettings(defaults: appDefaults).update { $0.antiTyping = true }
+        let extensionStore = AyuGramSettings(defaults: extensionDefaults, shared: groupDefaults)
+        assert(!extensionStore.snapshot.antiTyping, "Nothing is shared before the app reads its settings")
+        let appStore = AyuGramSettings(defaults: appDefaults, shared: groupDefaults)
+        assert(appStore.snapshot.antiTyping && extensionStore.snapshot.antiTyping, "Settings saved before the copy existed are shared on first read")
+        appStore.update { $0.antiRecording = true }
+        assert(extensionStore.snapshot.antiRecording, "The extension sees options turned on later")
+        appStore.update { $0.antiRecording = false }
+        assert(!extensionStore.snapshot.antiRecording)
+        assert(extensionStore.snapshot.messageHistory, "The extension keeps deleted messages by default")
+        #if AYUGRAM_CLIENT_EXTRAS
+        let privacyBefore = store.snapshot
+        assert(store.client == AyuGramClientSettings())
+        store.updateClient { $0.localPremium = true }
+        assert(store.client.localPremium && store.client.pinnedChatLimit == 2000)
+        assert(store.snapshot == privacyBefore, "Client preferences must preserve existing privacy settings")
+        assert(AyuGramSettings(defaults: defaults).client == store.client)
+        DispatchQueue.concurrentPerform(iterations: 2) { index in
+            if index == 0 { store.updateClient { $0.localPremium = true } }
+            else { store.update { $0.ghostMode = true } }
+        }
+        assert(store.client.pinnedChatLimit == 2000 && store.client.localPremium)
+        assert(store.snapshot.ghostMode && store.snapshot.antiRead)
+        #if AYUGRAM_REFINEMENTS
+        store.setLocalStatus(peerId: 1001, status: AyuGramLocalStatus(fileId: 9001, expirationDate: nil))
+        store.setLocalStatus(peerId: 1002, status: AyuGramLocalStatus(fileId: 9002, expirationDate: nil))
+        assert(store.localStatus(peerId: 1001)?.fileId == 9001)
+        assert(store.localStatus(peerId: 1002)?.fileId == 9002)
+        assert(AyuGramSettings(defaults: defaults).localStatus(peerId: 1001)?.fileId == 9001)
+        store.setLocalStatus(peerId: 1001, status: AyuGramLocalStatus(fileId: nil, expirationDate: nil))
+        assert(store.localStatus(peerId: 1001) != nil && store.localStatus(peerId: 1001)?.fileId == nil)
+        store.setLocalStatus(peerId: 1002, status: AyuGramLocalStatus(fileId: 9002, expirationDate: 1))
+        assert(store.localStatus(peerId: 1002) == nil)
+        store.updateClient { $0.localPremium = false }
+        assert(store.localStatus(peerId: 1001) == nil)
+        store.updateClient { $0.localPremium = true }
+        store.setLocalStatus(peerId: 1001, status: nil)
+        assert(store.localStatus(peerId: 1001) == nil)
+        assert(store.client.pinnedChatLimit == 2000 && store.snapshot.antiRead)
+        print("Local emoji status: account isolation, persistence, expiration and disabling passed")
+        #endif
+        #if AYUGRAM_EXTRA_SETTINGS
+        assert(store.extra == AyuGramExtraSettings(), "New options start with their defaults")
+        assert(store.extra.ignoreCopyProtection && store.extra.allowScreenshots && store.extra.readOnSend && store.extra.offlineAfterSending)
+        defaults.set(Data(#"{"allowScreenshots":false}"#.utf8), forKey: "swiftgram.ayuGram.extra.v1")
+        let partial = AyuGramSettings(defaults: defaults).extra
+        assert(!partial.allowScreenshots && partial.ignoreCopyProtection && partial.offlineAfterSending && partial.ghostQuickToggle, "Missing keys keep their defaults")
+        let privacyBeforeExtra = store.snapshot
+        let clientBeforeExtra = store.client
+        store.updateExtra { $0.readOnSend = false; $0.allowScreenshots = false }
+        assert(!store.extra.readOnSend && !store.extra.allowScreenshots && store.extra.ignoreCopyProtection)
+        assert(store.snapshot == privacyBeforeExtra && store.client == clientBeforeExtra, "Extra options preserve other settings")
+        assert(AyuGramSettings(defaults: defaults).extra == store.extra)
+        assert(defaults.object(forKey: AyuGramSettings.allowScreenshotsDefaultsKey) as? Bool == false, "Screenshot option is mirrored for Objective-C")
+        store.setGhostMode(true)
+        assert(store.snapshot.ghostMode && store.snapshot.suppressStoryViews && store.snapshot.suppressOnline)
+        store.setGhostMode(false)
+        assert(!store.snapshot.ghostMode && store.snapshot.antiRead, "Quick toggle keeps individual switches")
+        print("AyuGram extra options: defaults, partial decoding, persistence and quick toggle passed")
+        #endif
+        print("AyuGram client preferences: persistence, bounds and privacy preservation passed")
+        #endif
+        for primary in [Int64(1), Int64(2)] {
+            let secondary = 3 - primary
+            for allAccounts in [false, true] {
+                assert(AyuGramNotificationPolicy.allows(accountId: primary, primaryId: primary, allAccounts: allAccounts))
+                assert(AyuGramNotificationPolicy.allows(accountId: secondary, primaryId: primary, allAccounts: allAccounts) == allAccounts)
+                assert(AyuGramNotificationPolicy.allows(accountId: primary, primaryId: nil, allAccounts: allAccounts) == allAccounts)
+            }
+        }
+        print("AyuGram notifications: account switching, unknown primary and All Accounts passed")
+        let ghostStore = AyuGramSettings(defaults: defaults)
+        ghostStore.update { $0.ghostMode = true }
+        let legacyPrivacy = try! JSONDecoder().decode(AyuGramPrivacySettings.self, from: Data(#"{"ghostMode":true}"#.utf8))
+        assert(legacyPrivacy.suppressRecording && legacyPrivacy.suppressUploading && legacyPrivacy.suppressStoryViews)
+        for mask in 0 ..< 64 {
+            var exception = AyuGramGhostException()
+            exception.hideRead = mask & 1 != 0
+            exception.hideOnline = mask & 2 != 0
+            exception.hideTyping = mask & 4 != 0
+            exception.hideRecording = mask & 8 != 0
+            exception.hideUploading = mask & 16 != 0
+            exception.hideStories = mask & 32 != 0
+            let effective = ghostStore.storedSnapshot.applying(exception)
+            assert(effective.suppressRead == exception.hideRead)
+            assert(effective.suppressOnline == exception.hideOnline)
+            assert(effective.suppressTyping == exception.hideTyping)
+            assert(effective.suppressRecording == exception.hideRecording)
+            assert(effective.suppressUploading == exception.hideUploading)
+            assert(effective.suppressStoryViews == exception.hideStories)
+            assert(effective.ghostMode == (mask & 7 == 7))
+            let encoded = try! JSONEncoder().encode(effective)
+            assert(!String(decoding: encoded, as: UTF8.self).contains("hasResolvedException"))
+        }
+        ghostStore.updateGhostExceptions { $0[42] = AyuGramGhostException() }
+        assert(ghostStore.snapshot.suppressRead && ghostStore.snapshot.suppressTyping)
+        ghostStore.enterGhostChat(peerId: 42)
+        assert(!ghostStore.snapshot.suppressRead && !ghostStore.snapshot.suppressTyping && !ghostStore.snapshot.suppressOnline, "An excepted chat sees everything while open")
+        assert(ghostStore.storedSnapshot.ghostMode && ghostStore.storedSnapshot.suppressRead, "The stored settings stay as they were")
+        ghostStore.enterGhostChat(peerId: 7)
+        assert(ghostStore.snapshot.suppressRead, "Another chat keeps Ghost Mode")
+        ghostStore.leaveGhostChat(peerId: 7)
+        assert(!ghostStore.snapshot.suppressRead)
+        ghostStore.leaveGhostChat(peerId: 42)
+        assert(ghostStore.snapshot.suppressRead && ghostStore.snapshot.ghostMode, "Leaving the chat restores Ghost Mode")
+        ghostStore.updateGhostExceptions { $0[42]?.hideTyping = true }
+        ghostStore.enterGhostChat(peerId: 42)
+        assert(!ghostStore.snapshot.suppressRead && ghostStore.snapshot.suppressTyping, "Per chat switches are honoured")
+        ghostStore.leaveGhostChat(peerId: 42)
+        assert(AyuGramSettings(defaults: defaults).ghostExceptions[42]?.hideTyping == true, "Exceptions persist")
+        ghostStore.update { $0.ghostMode = false }
+        ghostStore.enterGhostChat(peerId: 42)
+        ghostStore.openWithGhostMode()
+        ghostStore.openWithGhostMode()
+        assert(ghostStore.snapshot.suppressOnline && ghostStore.snapshot.suppressRead && ghostStore.snapshot.suppressTyping)
+        assert(AyuGramSettings(defaults: defaults).storedSnapshot.ghostMode, "The shortcut enables Ghost Mode rather than toggling it")
+        ghostStore.leaveGhostChat(peerId: 42)
+        ghostStore.enterGhostChat(peerId: 42)
+        assert(!ghostStore.snapshot.suppressOnline && !ghostStore.snapshot.suppressRead, "Revisiting the chat restores its exception")
+        ghostStore.leaveGhostChat(peerId: 42)
+        print("AyuGram ghost exceptions: per chat overrides apply only while the chat is open")
+        print("AyuGram settings: persistence, Ghost Mode, concurrency and observer tests passed")
+    }
+}
