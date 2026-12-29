@@ -391,12 +391,7 @@ public struct PresentationResourcesChat {
                 }
                 
                 context.clear(CGRect(origin: CGPoint(), size: size))
-                let color: UIColor
-                if [.day, .night].contains(theme.referenceTheme.baseTheme) && !theme.chat.message.outgoing.bubble.withWallpaper.hasSingleFillColor {
-                    color = .white
-                } else {
-                    color = theme.chat.inputPanel.actionControlForegroundColor
-                }
+                let color = theme.chatInputActionIconColor
                 
                 if let image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Text/SendIcon"), color: color) {
                     image.draw(in: CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - image.size.width) * 0.5), y: floorToScreenPixels((size.height - image.size.height) * 0.5)), size: image.size))
@@ -425,12 +420,7 @@ public struct PresentationResourcesChat {
         return theme.image(PresentationResourceKey.chatInputPanelApplyIconImage.rawValue, { theme in
             return generateImage(CGSize(width: 33.0, height: 33.0), rotatedContext: { size, context in
                 context.clear(CGRect(origin: CGPoint(), size: size))
-                let color: UIColor
-                if [.day, .night].contains(theme.referenceTheme.baseTheme) && !theme.chat.message.outgoing.bubble.withWallpaper.hasSingleFillColor {
-                    color = .white
-                } else {
-                    color = theme.chat.inputPanel.actionControlForegroundColor
-                }
+                let color = theme.chatInputActionIconColor
                 context.setStrokeColor(color.cgColor)
                 context.setFillColor(color.cgColor)
                 context.setLineWidth(2.0)
@@ -470,12 +460,7 @@ public struct PresentationResourcesChat {
                 context.scaleBy(x: 1.0, y: -1.0)
                 context.translateBy(x: -imageRect.midX, y: -imageRect.midY)
                 
-                let color: UIColor
-                if [.day, .night].contains(theme.referenceTheme.baseTheme) && !theme.chat.message.outgoing.bubble.withWallpaper.hasSingleFillColor {
-                    color = .white
-                } else {
-                    color = theme.chat.inputPanel.actionControlForegroundColor
-                }
+                let color = theme.chatInputActionIconColor
                 
                 if let image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/ScheduleIcon"), color: color) {
                     context.draw(image.cgImage!, in: CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - image.size.width) / 2.0), y: floorToScreenPixels((size.height - image.size.height) / 2.0)), size: image.size))

@@ -163,7 +163,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         }
         return container.convert(container.bounds, to: self.view)
     }
-    private var sendButtonGlassIconCache: (source: UIImage, image: UIImage)?
+    private var sendButtonGlassIconCache: (source: UIImage, color: UIColor, image: UIImage)?
     private var legacySendIconCache: (color: UIColor, image: UIImage)?
     private var sendButtonBackgroundImageDiameter: CGFloat?
     private var sendButtonBackgroundEffectLayer: StarsParticleEffectLayer?
@@ -421,13 +421,16 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         guard let image, self.usesSendButtonGlass(interfaceState: interfaceState) else {
             return image
         }
-        if let cache = self.sendButtonGlassIconCache, cache.source === image {
+        // White vanishes on the glass of a light accent, so there the glyph is black.
+        let glassColor = bubblelessSendButtonGlassColor(accentColor: interfaceState.theme.chat.inputPanel.panelControlAccentColor, dark: interfaceState.theme.overallDarkAppearance)
+        let color: UIColor = glassColor.lightness > 0.735 ? .black : .white
+        if let cache = self.sendButtonGlassIconCache, cache.source === image, cache.color == color {
             return cache.image
         }
-        guard let tinted = generateTintedImage(image: image, color: .white) else {
+        guard let tinted = generateTintedImage(image: image, color: color) else {
             return image
         }
-        self.sendButtonGlassIconCache = (image, tinted)
+        self.sendButtonGlassIconCache = (image, color, tinted)
         return tinted
     }
     
