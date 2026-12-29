@@ -72,7 +72,7 @@ private enum AyuScreenToggle: Equatable {
     case offlineAfterSending, readOnSend, quickToggle
     case ignoreProtection, screenshots, ignoreIOSRestrictions, sensitiveContent, nsfwFilter, loudWarning
     case history, premium
-    case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmRead, linkedPostMedia, localEdit
+    case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, confirmStickers, confirmGifs, confirmRead, linkedPostMedia, localEdit
     case stripMediaMetadata, randomFileNames, cleanTrackingLinks, blurAppSwitcher, hidePhoneWhileRecording, noVoiceAutoplay, rememberPlaybackSpeed, playerKeepScreenOn, disableHaptics, accentPerAccount, hidePaidReactionGlow, translateInputButton
     case anonymousStats, disableLiquidGlass, androidInterface, virtualKeyboard
     case server, checkLinks, scriptGuard, sessionGuard, cap60, legacyLayout, profileV2, chatListV2, legacyPlayer, lyricsRomanization, appleMusic, musicLinkCards, musicIsland, thermalAdaptive, backgroundPause, heatGuard, powerAll, lowPowerAsHeat
@@ -399,7 +399,6 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     entries.append(.toggle(id: 433, section: .chats, key: .disableLinkWarning, symbol: "link", tint: .blue, title: s("Ayu.DisableLinkWarning"), subtitle: nil, value: extra.disableLinkWarning, enabled: true))
     entries.append(.toggle(id: 434, section: .chats, key: .disableGreeting, symbol: "hand.wave.fill", tint: .green, title: s("Ayu.DisableGreeting"), subtitle: nil, value: extra.disableGreetingSticker, enabled: true))
     entries.append(.toggle(id: 435, section: .chats, key: .dimDeleted, symbol: "circle.lefthalf.filled", tint: .red, title: s("Ayu.DimDeleted"), subtitle: nil, value: extra.dimDeletedMessages, enabled: true))
-    entries.append(.toggle(id: 436, section: .chats, key: .repeatMessage, symbol: "arrow.2.squarepath", tint: .indigo, title: s("Ayu.RepeatMessage"), subtitle: nil, value: extra.repeatMessage, enabled: true))
     entries.append(.toggle(id: 437, section: .chats, key: .confirmStickers, symbol: "face.smiling.inverse", tint: .pink, title: s("Ayu.ConfirmStickers"), subtitle: nil, value: extra.confirmStickers, enabled: true))
     entries.append(.toggle(id: 438, section: .chats, key: .confirmGifs, symbol: "play.rectangle.fill", tint: .purple, title: s("Ayu.ConfirmGifs"), subtitle: nil, value: extra.confirmGifs, enabled: true))
     entries.append(.toggle(id: 4384, section: .chats, key: .linkedPostMedia, symbol: "photo.on.rectangle", tint: .blue, title: s("Ayu.LinkedPostMedia"), subtitle: s("Ayu.LinkedPostMediaInfo"), value: extra.linkedPostMedia, enabled: true))
@@ -576,7 +575,6 @@ private func ayuScreenApplyToggle(context: AccountContext, key: AyuScreenToggle,
     case .disableLinkWarning: settings.updateExtra { $0.disableLinkWarning = value }
     case .disableGreeting: settings.updateExtra { $0.disableGreetingSticker = value }
     case .dimDeleted: settings.updateExtra { $0.dimDeletedMessages = value }
-    case .repeatMessage: settings.updateExtra { $0.repeatMessage = value }
     case .confirmStickers: settings.updateExtra { $0.confirmStickers = value }
     case .confirmGifs: settings.updateExtra { $0.confirmGifs = value }
     case .linkedPostMedia: settings.updateExtra { $0.linkedPostMedia = value }
@@ -1179,7 +1177,6 @@ private let ayuDeepToggles: [(String, AyuScreenToggle, String, Bool)] = [
     ("disablelinkwarning", .disableLinkWarning, "Ayu.DisableLinkWarning", false),
     ("disablegreeting", .disableGreeting, "Ayu.DisableGreeting", false),
     ("dimdeleted", .dimDeleted, "Ayu.DimDeleted", false),
-    ("repeatmessage", .repeatMessage, "Ayu.RepeatMessage", false),
     ("confirmstickers", .confirmStickers, "Ayu.ConfirmStickers", false),
     ("confirmgifs", .confirmGifs, "Ayu.ConfirmGifs", false),
     ("linkedpostmedia", .linkedPostMedia, "Ayu.LinkedPostMedia", false),

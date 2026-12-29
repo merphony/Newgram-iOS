@@ -520,6 +520,16 @@ final class AyuGramBackgroundNotifier {
         return UIApplication.shared.applicationState != .active
     }
 
+    /// Bark already shows this account's messages once the app is in the background, so the app's own
+    /// notification would be a second copy. Secret chats stay with the app: only it can read them.
+    private static func barkDelivers(accountId: AccountRecordId, peerId: EnginePeer.Id) -> Bool {
+        guard UIApplication.shared.applicationState == .background, AyuGramBackgroundNotifier.usesBark, peerId.namespace != Namespaces.Peer.SecretChat else {
+            return false
+        }
+        let registrations = UserDefaults.standard.dictionary(forKey: "ayuGram.pushRelay.registrations") as? [String: [String]]
+        return registrations?[String(accountId.int64)]?.isEmpty == false
+    }
+
     func notifyTerminated() {
         if AyuGramBackgroundNotifier.usesBark || !AyuGramTerminatedNotice.isEnabled {
             return
@@ -589,7 +599,7 @@ final class AyuGramBackgroundNotifier {
                     if preview, !AyuGramBackgroundLean.isActive, let peer = first.enginePeers[first.id.peerId] ?? first.author {
                         let _ = self.avatarData(account: account, accountId: id, peer: peer)
                     }
-                    if !enabled {
+                    if !enabled || AyuGramBackgroundNotifier.barkDelivers(accountId: id, peerId: first.id.peerId) {
                         continue
                     }
                     if let groupingKey = first.groupingKey {

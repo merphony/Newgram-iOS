@@ -188,8 +188,6 @@ let ayuGramSettingsIndex: [AyuGramSettingsIndexRow] = [
     AyuGramSettingsIndexRow("swiftgram", "Settings.Stickers.Timestamp"),
     AyuGramSettingsIndexRow("swiftgram", "Settings.VideoNotes.StartWithRearCam"),
     AyuGramSettingsIndexRow("swiftgram", "ContextMenu.SaveToCloud"),
-    AyuGramSettingsIndexRow("swiftgram", "Conversation_ForwardOptions_HideSendersNames", { $0.Conversation_ForwardOptions_HideSendersNames }),
-    AyuGramSettingsIndexRow("swiftgram", "ContextMenu.SelectFromUser"),
     AyuGramSettingsIndexRow("swiftgram", "Conversation_SaveToFiles", { $0.Conversation_SaveToFiles }),
     AyuGramSettingsIndexRow("swiftgram", "Conversation_ContextViewThread", { $0.Conversation_ContextViewThread }),
     AyuGramSettingsIndexRow("swiftgram", "Settings.CustomColors.Saturation"),

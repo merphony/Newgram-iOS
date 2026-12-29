@@ -4009,7 +4009,7 @@ Unused sets are archived when you add more.";
 "AttachmentMenu.WebSearch" = "Web Search";
 
 "Conversation.UnsupportedMediaPlaceholder" = "This message is not supported on your version of Newgram. Please update to the latest version.";
-"Conversation.UpdateTelegram" = "UPDATE AYUGRAM";
+"Conversation.UpdateTelegram" = "UPDATE NEWGRAM";
 "Conversation.UnsupportedMedia.Title" = "Unsupported message";
 "Conversation.UnsupportedMedia.Text" = "Update Newgram to view this message";
 "Conversation.UnsupportedMedia.Action" = "Update";

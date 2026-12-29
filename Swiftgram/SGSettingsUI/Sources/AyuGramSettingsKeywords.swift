@@ -22,7 +22,6 @@ let ayuSearchToggleKeywords: [String: [String]] = [
     "disableLinkWarning": ["ссылки", "предупреждение о ссылке", "link warning", "links"],
     "disableGreeting": ["приветствие", "стикер приветствия", "greeting", "hello sticker"],
     "dimDeleted": ["полупрозрачные", "тусклые удалённые", "прозрачность", "dim deleted", "transparent"],
-    "repeatMessage": ["повторить", "повтор сообщения", "+1", "repeat"],
     "confirmStickers": ["подтверждение стикеров", "случайно отправил стикер", "stickers confirm"],
     "confirmGifs": ["гифки", "гиф", "gif", "gifs confirm", "подтверждение гифок"],
     "stripMediaMetadata": ["метаданные", "exif", "геолокация фото", "gps", "данные камеры", "дата съёмки", "metadata", "location", "camera data"],

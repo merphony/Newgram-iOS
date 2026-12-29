@@ -42,7 +42,6 @@ ru|телефон греется|toggle.thermalAdaptive
 ru|батарея|link.page.Ayu.Power.Section
 ru|сервер|toggle.server
 ru|отключить сервер|toggle.server
-ru|+1|toggle.repeatMessage
 ru|ватсап|link.importChat
 ru|перенести настройки|link.exportSettings
 ru|бэкап настроек|link.exportSettings

@@ -69,9 +69,7 @@ private enum SGBoolSetting: String {
     case quickTranslateButton
     case hideReactions
     case showRepostToStory
-    case contextShowSelectFromUser
     case contextShowSaveToCloud
-    case contextShowHideForwardName
     case contextShowRestrict
     case contextShowReport
     case contextShowReply
@@ -257,10 +255,7 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.toggle(id: id.count, section: .videoNotes, settingName: .startTelescopeWithRearCam, value: SGSimpleSettings.shared.startTelescopeWithRearCam, text: i18n("Settings.VideoNotes.StartWithRearCam", lang), enabled: true))
     
     entries.append(.header(id: id.count, section: .contextMenu, text: i18n("Settings.ContextMenu", lang), badge: nil))
-    entries.append(.notice(id: id.count, section: .contextMenu, text: i18n("Settings.ContextMenu.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowSaveToCloud, value: SGSimpleSettings.shared.contextShowSaveToCloud, text: i18n("ContextMenu.SaveToCloud", lang), enabled: true))
-    entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowHideForwardName, value: SGSimpleSettings.shared.contextShowHideForwardName, text: strings.Conversation_ForwardOptions_HideSendersNames, enabled: true))
-    entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowSelectFromUser, value: SGSimpleSettings.shared.contextShowSelectFromUser, text: i18n("ContextMenu.SelectFromUser", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowRestrict, value: SGSimpleSettings.shared.contextShowRestrict, text: strings.Conversation_ContextMenuBan, enabled: true))
     entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowReport, value: SGSimpleSettings.shared.contextShowReport, text: strings.Conversation_ContextMenuReport, enabled: true))
     entries.append(.toggle(id: id.count, section: .contextMenu, settingName: .contextShowReply, value: SGSimpleSettings.shared.contextShowReply, text: strings.Conversation_ContextMenuReply, enabled: true))
@@ -430,14 +425,10 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             SGSimpleSettings.shared.hideReactions = value
         case .showRepostToStory:
             SGSimpleSettings.shared.showRepostToStoryV2 = value
-        case .contextShowSelectFromUser:
-            SGSimpleSettings.shared.contextShowSelectFromUser = value
         case .contextShowSaveToCloud:
             SGSimpleSettings.shared.contextShowSaveToCloud = value
         case .contextShowRestrict:
             SGSimpleSettings.shared.contextShowRestrict = value
-        case .contextShowHideForwardName:
-            SGSimpleSettings.shared.contextShowHideForwardName = value
         case .disableScrollToNextChannel:
             SGSimpleSettings.shared.disableScrollToNextChannel = !value
         case .disableScrollToNextTopic:
