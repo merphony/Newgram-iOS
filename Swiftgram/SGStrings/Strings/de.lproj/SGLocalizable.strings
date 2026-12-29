@@ -129,7 +129,7 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Verberge \"%@\"";
 "Settings.Folders.RememberLast" = "Letzten Ordner öffnen";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram wird den zuletzt genutzten Order öffnen, wenn du den Account wechselst oder die App neustartest";
+"Settings.Folders.RememberLast.Notice" = "Newgram wird den zuletzt genutzten Order öffnen, wenn du den Account wechselst oder die App neustartest";
 
 "Settings.Folders.CompactNames" = "Kleinerer Abstand";
 "Settings.Folders.AllChatsTitle" = "Titel \"Alle Chats\"";
@@ -197,7 +197,7 @@
 "Common.RestartRequired" = "Benötigt Neustart";
 "Common.RestartNow" = "Jetzt neustarten";
 "Common.OpenTelegram" = "Telegram öffnen";
-"Common.UseTelegramForPremium" = "Bitte beachten Sie, dass Sie die offizielle Telegram-App verwenden müssen, um Telegram Premium zu erhalten. Sobald Sie Telegram Premium erhalten haben, werden alle Funktionen in Swiftgram verfügbar.";
+"Common.UseTelegramForPremium" = "Bitte beachten Sie, dass Sie die offizielle Telegram-App verwenden müssen, um Telegram Premium zu erhalten. Sobald Sie Telegram Premium erhalten haben, werden alle Funktionen in Newgram verfügbar.";
 
 "Message.HoldToShowOrReport" = "Halten, zum Ansehen oder melden.";
 
@@ -211,7 +211,7 @@
 "ContextMenu.SelectFromUser" = "Vom Autor auswählen";
 
 "Settings.ContextMenu" = "KONTEXTMENÜ";
-"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'Swiftgram'-Untermenü verfügbar.";
+"Settings.ContextMenu.Notice" = "Deaktivierte Einträge sind im 'Newgram'-Untermenü verfügbar.";
 
 
 "Settings.ChatSwipeOptions" = "Chatlisten-Wisch-Optionen";
@@ -252,7 +252,7 @@
 "Settings.hideChannelBottomButton" = "Kanalunteres Bedienfeld ausblenden";
 
 "Settings.CallConfirmation" = "Anrufbestätigung";
-"Settings.CallConfirmation.Notice" = "Swiftgram wird um Ihre Bestätigung bitten, bevor ein Anruf getätigt wird.";
+"Settings.CallConfirmation.Notice" = "Newgram wird um Ihre Bestätigung bitten, bevor ein Anruf getätigt wird.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Einen Anruf tätigen?";

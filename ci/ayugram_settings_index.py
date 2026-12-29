@@ -27,7 +27,6 @@ PAGES = [
     ('AyuGramGhostExceptionsController.swift', 'entries.append(.setting(.notice(id: 1', 'let state =', 'ghostExceptions'),
     ('AyuGramFakeLocationController.swift', 'entries.append(.preview(point', '\n}\n', 'fakeLocation'),
     ('AyuGramPluginsController.swift', 'entries.append(.market(-3', 'let state =', 'plugins'),
-    ('AyuGramWritingStyleScreen.swift', 'entries.append(.learn(', 'let state =', 'aiStyle'),
     ('SGSettingsController.swift', 'let id = SGItemListCounter()', 'return filterSGItemListUIEntrires', 'swiftgram'),
     (PRO, 'entries.append(.disclosure(id: id.count, section: .base, link: .sessionBackupManager', 'return ', 'swiftgramPro'),
 ]
@@ -59,7 +58,7 @@ SKIP = {
     'Ayu.ProfileStyle.ListNone', 'Ayu.Effects.Title', 'Ayu.ProfileExtras.Title', 'Ayu.BioNowPlaying.Title', 'Settings.Translation.Backend',
     'Settings.Transcription.Backend', 'AutoDownloadSettings_Reset', 'Conversation_ContextMenuBan', 'Conversation_ContextMenuReport',
     'Conversation_ContextMenuReply', 'Conversation_Pin', 'JSON', 'Appearance_AppIcon', 'AppBadge.Title', 'Ayu.GhostExceptions.Info',
-    'Ayu.Sending.PreviewBefore', 'Ayu.Sending.Rule.ReplacementPlaceholder', 'Ayu.AIStyleHint', 'Ayu.ProfileExtras.Retry', 'Ayu.HistoryOpenChat',
+    'Ayu.Sending.PreviewBefore', 'Ayu.Sending.Rule.ReplacementPlaceholder', 'Ayu.ProfileExtras.Retry', 'Ayu.HistoryOpenChat',
     'Ayu.ChatList.Color', 'Ayu.ChatList.MyGradient', 'Ayu.ProfileExtras.Verify.Again', 'ChatListFolder_IncludeChatsTitle',
 }
 BLOCKS = {

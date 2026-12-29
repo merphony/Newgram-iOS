@@ -681,7 +681,7 @@ final class AyuCustomIconController: ViewController {
             self.showToast(i18n("Ayu.CustomIcon.ExportFailed", locale))
             return
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("AyuGram Icon.png")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Newgram Icon.png")
         do {
             try png.write(to: url, options: .atomic)
         } catch {

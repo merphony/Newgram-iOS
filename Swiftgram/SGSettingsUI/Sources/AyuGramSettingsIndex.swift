@@ -157,8 +157,6 @@ let ayuGramSettingsIndex: [AyuGramSettingsIndexRow] = [
     AyuGramSettingsIndexRow("plugins", "Ayu.Plugins.TranslateDescriptions"),
     AyuGramSettingsIndexRow("plugins", "Ayu.Plugins.FromFile"),
     AyuGramSettingsIndexRow("plugins", "Ayu.Plugins.FromURL"),
-    AyuGramSettingsIndexRow("aiStyle", "Ayu.AIStyleLearn"),
-    AyuGramSettingsIndexRow("aiStyle", "Ayu.AIStyleReset"),
     AyuGramSettingsIndexRow("swiftgram", "Settings.NY.Style.snow"),
     AyuGramSettingsIndexRow("swiftgram", "Settings.NY.Style.lightning"),
     AyuGramSettingsIndexRow("swiftgram", "Settings.ContentSettings"),

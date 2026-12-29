@@ -2493,7 +2493,7 @@ final class AyuBadgeStudioView: UIView, UIGestureRecognizerDelegate, PHPickerVie
         self.stack.addArrangedSubview(self.presetStrip(extras))
         self.stack.addArrangedSubview(self.header(self.L("PresetsClassic")))
         self.stack.addArrangedSubview(self.classicStrip(ayuGramAppBadgeStyles, personal: personal))
-        self.stack.addArrangedSubview(self.header("Swiftgram"))
+        self.stack.addArrangedSubview(self.header("Newgram+"))
         self.stack.addArrangedSubview(self.classicStrip(swiftgramAppBadgeStyles, personal: personal))
         self.stack.addArrangedSubview(self.footer(self.L("PresetsFooter")))
         self.updateToolbar()

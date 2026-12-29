@@ -80,7 +80,7 @@ struct AppBadgeSettingsView: View {
     var body: some View {
         ScrollView {
             badgeSection(title: "Newgram", badges: getAyuGramAppBadges())
-            badgeSection(title: "Swiftgram", badges: getSwiftgramAppBadges())
+            badgeSection(title: "Newgram+", badges: getSwiftgramAppBadges())
                 .padding(.bottom, 24)
         }
         .background(Color(colorScheme == .light ? .secondarySystemBackground : .systemBackground).ignoresSafeArea())

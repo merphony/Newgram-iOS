@@ -26,11 +26,11 @@ public struct AyuGramPersonalizationSettings: Codable, Equatable {
     public var customFontFile: String = ""
     public var customFontFamily: String = ""
     public var appBadgeEnabled: Bool = false
-    public var appBadgeText: String = "AYUGRAM"
+    public var appBadgeText: String = "NEWGRAM"
     public var appBadgeShowsIcon: Bool = true
     public var appBadgeImageFile: String = ""
-    public var appBadgeTop: String = "30264A"
-    public var appBadgeBottom: String = "30264A"
+    public var appBadgeTop: String = "7B3FF2"
+    public var appBadgeBottom: String = "FF5C7A"
     public var appBadgeDarkText: Bool = false
     public var appBadgeStudio: String = ""
     public var fontTweaks: [String: AyuGramFontTweak] = [:]
@@ -45,6 +45,9 @@ public struct AyuGramPersonalizationSettings: Codable, Equatable {
         self.customFontFamily = try container.decodeIfPresent(String.self, forKey: .customFontFamily) ?? defaults.customFontFamily
         self.appBadgeEnabled = try container.decodeIfPresent(Bool.self, forKey: .appBadgeEnabled) ?? defaults.appBadgeEnabled
         self.appBadgeText = try container.decodeIfPresent(String.self, forKey: .appBadgeText) ?? defaults.appBadgeText
+        if self.appBadgeText == "AYUGRAM" {
+            self.appBadgeText = defaults.appBadgeText
+        }
         self.appBadgeShowsIcon = try container.decodeIfPresent(Bool.self, forKey: .appBadgeShowsIcon) ?? defaults.appBadgeShowsIcon
         self.appBadgeImageFile = try container.decodeIfPresent(String.self, forKey: .appBadgeImageFile) ?? defaults.appBadgeImageFile
         self.appBadgeTop = try container.decodeIfPresent(String.self, forKey: .appBadgeTop) ?? defaults.appBadgeTop

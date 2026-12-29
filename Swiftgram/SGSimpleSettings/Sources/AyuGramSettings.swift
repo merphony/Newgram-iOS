@@ -425,7 +425,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
     public var scheduleInGhost = false
     public var disableAds = true
     public var searchEngine: Int32 = 0
-    public var assistantBubble = true
     public var disableLiquidGlass = false
     public var androidInterface = false
     public var virtualKeyboard = false
@@ -440,7 +439,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
     public var confirmReadReceipt = true
     /// Daily anonymous ping with the build, install source and signing certificate.
     public var anonymousStats = true
-    public var chatCopilot = true
     public var profileV2 = true
     public var chatListV2 = false
     public var legacyPlayer = false
@@ -484,7 +482,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
         self.scheduleInGhost = try container.decodeIfPresent(Bool.self, forKey: .scheduleInGhost) ?? defaults.scheduleInGhost
         self.disableAds = try container.decodeIfPresent(Bool.self, forKey: .disableAds) ?? defaults.disableAds
         self.searchEngine = try container.decodeIfPresent(Int32.self, forKey: .searchEngine) ?? defaults.searchEngine
-        self.assistantBubble = try container.decodeIfPresent(Bool.self, forKey: .assistantBubble) ?? defaults.assistantBubble
         self.disableLiquidGlass = try container.decodeIfPresent(Bool.self, forKey: .disableLiquidGlass) ?? defaults.disableLiquidGlass
         self.androidInterface = try container.decodeIfPresent(Bool.self, forKey: .androidInterface) ?? defaults.androidInterface
         self.virtualKeyboard = try container.decodeIfPresent(Bool.self, forKey: .virtualKeyboard) ?? defaults.virtualKeyboard
@@ -498,7 +495,6 @@ public struct AyuGramExtraSettings: Codable, Equatable {
         self.localEdit = try container.decodeIfPresent(Bool.self, forKey: .localEdit) ?? defaults.localEdit
         self.confirmReadReceipt = try container.decodeIfPresent(Bool.self, forKey: .confirmReadReceipt) ?? defaults.confirmReadReceipt
         self.anonymousStats = try container.decodeIfPresent(Bool.self, forKey: .anonymousStats) ?? defaults.anonymousStats
-        self.chatCopilot = try container.decodeIfPresent(Bool.self, forKey: .chatCopilot) ?? defaults.chatCopilot
         self.profileV2 = try container.decodeIfPresent(Bool.self, forKey: .profileV2) ?? defaults.profileV2
         self.chatListV2 = try container.decodeIfPresent(Bool.self, forKey: .chatListV2) ?? defaults.chatListV2
         self.legacyPlayer = try container.decodeIfPresent(Bool.self, forKey: .legacyPlayer) ?? defaults.legacyPlayer

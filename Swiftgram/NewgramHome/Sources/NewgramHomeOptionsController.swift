@@ -81,12 +81,12 @@ final class NewgramHomeOptionsController: UITableViewController {
         let cell = NewgramRowCell(style: .subtitle, reuseIdentifier: nil)
         if indexPath.section == 2 {
             let link = self.links[indexPath.row]
-            cell.update(theme: theme, symbol: nil, title: link.title, text: link.text)
+            cell.update(theme: theme, title: link.title, text: link.text)
             cell.accessoryType = .disclosureIndicator
             return cell
         }
         let option = self.option(at: indexPath)
-        cell.update(theme: theme, symbol: nil, title: self.strings.name(option), text: nil)
+        cell.update(theme: theme, title: self.strings.name(option), text: nil)
         cell.selectionStyle = .none
         let toggle = UISwitch()
         toggle.isOn = NewgramHomeSettings.value(option)

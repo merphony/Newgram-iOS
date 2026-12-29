@@ -620,9 +620,9 @@ public enum AyuBadgeRenderer {
         }
         var result: [AyuBadgeDocument] = []
 
-        var ayu = AyuBadgeDocument(name: "AyuGram")
-        ayu.colors = ["30264A", "5B3FA8"]
-        ayu.layers = [logo(x: -38.0, color2: "D4C2FF"), text("AYUGRAM", size: 12.5, weight: 2, x: 9.0)]
+        var ayu = AyuBadgeDocument(name: "Newgram")
+        ayu.colors = ["7B3FF2", "FF5C7A"]
+        ayu.layers = [logo(x: -38.0, color2: "FFD9E2"), text("NEWGRAM", size: 12.5, weight: 2, x: 9.0)]
         result.append(ayu)
 
         var neon = AyuBadgeDocument(name: "Neon")
@@ -631,7 +631,7 @@ public enum AyuBadgeRenderer {
         neon.border = 1.0
         neon.borderColor = "FF2BD6"
         neon.effect = 2
-        var neonText = text("AYUGRAM", size: 12.0, weight: 4, font: "rounded", color: "7DF9FF")
+        var neonText = text("NEWGRAM", size: 12.0, weight: 4, font: "rounded", color: "7DF9FF")
         neonText.glow = 4.0
         neonText.glowColor = "00E5FF"
         neonText.tracking = 1.2
@@ -642,7 +642,7 @@ public enum AyuBadgeRenderer {
         sunset.colors = ["FF5F6D", "FFC371"]
         sunset.effect = 1
         sunset.gloss = true
-        sunset.layers = [symbol("sun.max.fill", x: -40.0), text("AYUGRAM", size: 12.0, weight: 4, font: "rounded", x: 8.0)]
+        sunset.layers = [symbol("sun.max.fill", x: -40.0), text("NEWGRAM", size: 12.0, weight: 4, font: "rounded", x: 8.0)]
         result.append(sunset)
 
         var aurora = AyuBadgeDocument(name: "Aurora")
@@ -653,7 +653,7 @@ public enum AyuBadgeRenderer {
         aurora.gloss = true
         aurora.border = 0.6
         aurora.borderColor = "FFFFFF55"
-        aurora.layers = [text("AYUGRAM", size: 12.0, weight: 2, x: 0.0)]
+        aurora.layers = [text("NEWGRAM", size: 12.0, weight: 2, x: 0.0)]
         result.append(aurora)
 
         var gold = AyuBadgeDocument(name: "Gold")
@@ -664,7 +664,7 @@ public enum AyuBadgeRenderer {
         gold.effect = 3
         gold.border = 0.8
         gold.borderColor = "C9971C"
-        var goldText = text("AYUGRAM", size: 12.5, weight: 3, font: "serif", color: "FFE7A0")
+        var goldText = text("NEWGRAM", size: 12.5, weight: 3, font: "serif", color: "FFE7A0")
         goldText.color2 = "C9971C"
         goldText.tracking = 1.0
         gold.layers = [goldText]
@@ -684,12 +684,12 @@ public enum AyuBadgeRenderer {
         var rainbow = AyuBadgeDocument(name: "Rainbow")
         rainbow.colors = ["FF0080", "7928CA", "00C6FF"]
         rainbow.effect = 4
-        rainbow.layers = [text("AYUGRAM", size: 12.5, weight: 4, font: "rounded")]
+        rainbow.layers = [text("NEWGRAM", size: 12.5, weight: 4, font: "rounded")]
         result.append(rainbow)
 
         var minimal = AyuBadgeDocument(name: "Minimal")
         minimal.background = 0
-        var minimalText = text("ayugram", size: 13.0, weight: 3, font: "mono")
+        var minimalText = text("newgram", size: 13.0, weight: 3, font: "mono")
         minimalText.stroke = 1.2
         minimal.layers = [minimalText]
         result.append(minimal)
@@ -753,7 +753,7 @@ public enum AyuBadgeRenderer {
         matrixText.glowColor = "00FF41"
         result.append(make("Matrix", colors: ["000000"], background: 1, effect: 2, speed: 0.8, layers: [matrixText]))
 
-        var unboundedText = text("AYUGRAM", size: 11.0, weight: 4, font: "ayu:Unbounded", color: "000000")
+        var unboundedText = text("NEWGRAM", size: 11.0, weight: 4, font: "ayu:Unbounded", color: "000000")
         unboundedText.tracking = 0.5
         result.append(make("Bold", colors: ["FFFFFF"], background: 1, border: 1.2, borderColor: "000000", layers: [unboundedText]))
 

@@ -574,7 +574,6 @@ public enum PremiumPerk: CaseIterable {
             .messageEffects,
             .todo,
             .copyProtection,
-            .aiTools,
             .richText
         ]
     }
@@ -908,7 +907,6 @@ struct PremiumIntroConfiguration {
     static var defaultValue: PremiumIntroConfiguration {
         return PremiumIntroConfiguration(perks: [
             .stories,
-            .aiTools,
             .richText,
             .moreUpload,
             .doubleLimits,
@@ -1670,7 +1668,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
             
             super.init()
             
-            self.newPerks = [PremiumPerk.aiTools.identifier, PremiumPerk.richText.identifier]
+            self.newPerks = [PremiumPerk.richText.identifier]
             
             let premiumIntroConfiguration: Signal<PremiumIntroConfiguration, NoError>
             let accountPeer: Signal<EnginePeer?, NoError>

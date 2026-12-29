@@ -232,7 +232,7 @@ let ayuRoundPresets: [AyuRoundPreset] = [
         result.ringWidth = 0.012
         result.background = .white
         result.padding = 0.12
-        result.overlays.insert(AyuRoundOverlay(kind: .arcText, text: "AYUGRAM", color: 0x1c1c1eff, scale: 0.04, arcAngle: 180.0, arcInner: true, fromPreset: true), at: 0)
+        result.overlays.insert(AyuRoundOverlay(kind: .arcText, text: "NEWGRAM", color: 0x1c1c1eff, scale: 0.04, arcAngle: 180.0, arcInner: true, fromPreset: true), at: 0)
         return result
     }),
     AyuRoundPreset(id: "minimal", titleKey: "Ayu.RoundDesign.PresetMinimal", apply: { design in

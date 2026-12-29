@@ -33,12 +33,7 @@ struct NewgramWaitingChat {
 
 /// The home screen of Newgram Desktop as a tab: who waits for a reply and quick actions.
 /// It only reads the local chat list, so opening it never sends a read receipt.
-public final class NewgramHomeController: ViewController, UITableViewDataSource, UITableViewDelegate {
-    private enum Section {
-        case waiting
-        case recommendations
-    }
-
+public final class NewgramHomeController: ViewController, UIScrollViewDelegate {
     private static let waitingLimit = 5
     private static let recommendationsShown = 3
 
@@ -48,11 +43,17 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
     private var presentationData: PresentationData
     private var strings: NewgramHomeStrings
 
-    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-    private let headerView = UIView()
+    private let scrollView = UIScrollView()
+    private let topCover = UIView()
     private let titleLabel = UILabel()
     private let summaryLabel = UILabel()
     private let optionsButton = UIButton(type: .system)
+    private let waitingSection = NewgramSectionView()
+    private let recommendationsSection = NewgramSectionView()
+    private let noticeRow = NewgramItemRow()
+    private var waitingRows: [EnginePeer.Id: NewgramWaitingRow] = [:]
+    private var recommendationRows: [String: NewgramItemRow] = [:]
+    private var validLayout: ContainerViewLayout?
 
     private var chatList: EngineChatList?
     private var waiting: [NewgramWaitingChat] = []
@@ -71,7 +72,7 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
 
         super.init(navigationBarPresentationData: nil)
 
-        let icon = UIImage(systemName: "house.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20.0, weight: .medium))?.withRenderingMode(.alwaysTemplate)
+        let icon = newgramTabIcon()
         self.tabBarItem.image = icon
         self.tabBarItem.selectedImage = icon
         self.applyPresentationData()
@@ -80,7 +81,7 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
             guard let self, self.isNodeLoaded else {
                 return
             }
-            self.tableView.setContentOffset(CGPoint(x: 0.0, y: -self.tableView.contentInset.top), animated: true)
+            self.scrollView.setContentOffset(CGPoint(x: 0.0, y: -self.scrollView.contentInset.top), animated: true)
         }
 
         self.presentationDataDisposable = (context.sharedContext.presentationData
@@ -121,17 +122,34 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
         self.summaryLabel.font = Font.regular(15.0)
         self.optionsButton.setImage(UIImage(systemName: "slider.horizontal.3", withConfiguration: UIImage.SymbolConfiguration(pointSize: 19.0, weight: .medium)), for: .normal)
         self.optionsButton.addTarget(self, action: #selector(self.optionsPressed), for: .touchUpInside)
-        self.headerView.addSubview(self.titleLabel)
-        self.headerView.addSubview(self.summaryLabel)
-        self.headerView.addSubview(self.optionsButton)
+        self.waitingSection.buttonPressed = { [weak self] in
+            self?.setRevealed(!NewgramHomeSettings.isRevealed)
+        }
+        self.recommendationsSection.buttonPressed = { [weak self] in
+            guard let self else {
+                return
+            }
+            self.isExpanded = !self.isExpanded
+            self.rebuild(animated: true)
+        }
+        self.noticeRow.pressed = { [weak self] in
+            guard let self, !self.waiting.isEmpty else {
+                return
+            }
+            self.setRevealed(true)
+        }
 
-        self.tableView.dataSource = self
-        self.tableView.delegate = self
-        self.tableView.contentInsetAdjustmentBehavior = .never
-        self.tableView.register(NewgramWaitingCell.self, forCellReuseIdentifier: NewgramWaitingCell.identifier)
-        self.tableView.register(NewgramRowCell.self, forCellReuseIdentifier: NewgramRowCell.identifier)
-        self.tableView.tableHeaderView = self.headerView
-        self.displayNode.view.addSubview(self.tableView)
+        self.scrollView.delegate = self
+        self.scrollView.contentInsetAdjustmentBehavior = .never
+        self.scrollView.alwaysBounceVertical = true
+        self.scrollView.delaysContentTouches = false
+        for view in [self.titleLabel, self.summaryLabel, self.optionsButton, self.waitingSection, self.recommendationsSection] as [UIView] {
+            self.scrollView.addSubview(view)
+        }
+        self.displayNode.view.addSubview(self.scrollView)
+        // Keeps what is scrolled up from showing through the clock and the battery.
+        self.topCover.isUserInteractionEnabled = false
+        self.displayNode.view.addSubview(self.topCover)
 
         self.chatListDisposable = (self.context.engine.messages.chatList(group: .root, count: 100)
         |> deliverOnMainQueue).start(next: { [weak self] chatList in
@@ -160,24 +178,59 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
 
-        let top = layout.insets(options: [.statusBar]).top
-        let wasAtTop = self.tableView.contentOffset.y <= -self.tableView.contentInset.top
-        self.tableView.frame = CGRect(origin: .zero, size: layout.size)
-        self.tableView.contentInset = UIEdgeInsets(top: top, left: 0.0, bottom: layout.intrinsicInsets.bottom + 16.0, right: 0.0)
-        self.tableView.verticalScrollIndicatorInsets = self.tableView.contentInset
-        if wasAtTop {
-            self.tableView.contentOffset = CGPoint(x: 0.0, y: -top)
+        self.validLayout = layout
+        self.updateLayout(animated: false)
+    }
+
+    private func updateLayout(animated: Bool) {
+        guard let layout = self.validLayout, self.isNodeLoaded else {
+            return
+        }
+        if animated {
+            UIView.animate(withDuration: 0.3, delay: 0.0, options: [.curveEaseInOut, .allowUserInteraction], animations: {
+                self.updateLayout(animated: false)
+            })
+            return
         }
 
-        let width = layout.size.width
-        let side = layout.safeInsets.left + 20.0
-        self.titleLabel.frame = CGRect(x: side, y: 10.0, width: max(0.0, width - side * 2.0 - 44.0), height: 40.0)
-        self.summaryLabel.frame = CGRect(x: side, y: 50.0, width: max(0.0, width - side * 2.0), height: 20.0)
-        self.optionsButton.frame = CGRect(x: width - side - 38.0, y: 8.0, width: 44.0, height: 44.0)
-        if self.headerView.bounds.width != width {
-            self.headerView.frame = CGRect(x: 0.0, y: 0.0, width: width, height: 76.0)
-            self.tableView.tableHeaderView = self.headerView
+        let top = layout.insets(options: [.statusBar]).top
+        let wasAtTop = self.scrollView.contentOffset.y <= -self.scrollView.contentInset.top
+        let insets = UIEdgeInsets(top: top, left: 0.0, bottom: layout.intrinsicInsets.bottom + 16.0, right: 0.0)
+        self.scrollView.frame = CGRect(origin: .zero, size: layout.size)
+        if self.scrollView.contentInset != insets {
+            self.scrollView.contentInset = insets
+            self.scrollView.verticalScrollIndicatorInsets = insets
         }
+        self.topCover.frame = CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: top)
+
+        // A column in the middle on wide screens.
+        let available = layout.size.width - layout.safeInsets.left - layout.safeInsets.right - 32.0
+        let width = max(0.0, min(640.0, available))
+        let x = layout.safeInsets.left + 16.0 + floor((available - width) / 2.0)
+        self.titleLabel.frame = CGRect(x: x + 4.0, y: 10.0, width: max(0.0, width - 56.0), height: 40.0)
+        self.summaryLabel.frame = CGRect(x: x + 4.0, y: 50.0, width: max(0.0, width - 8.0), height: 20.0)
+        self.optionsButton.frame = CGRect(x: x + width - 44.0, y: 8.0, width: 44.0, height: 44.0)
+
+        var y: CGFloat = 90.0
+        for section in [self.waitingSection, self.recommendationsSection] where !section.isHidden {
+            let height = section.layout(width: width)
+            section.frame = CGRect(x: x, y: y, width: width, height: height)
+            y += height + 24.0
+        }
+        self.scrollView.contentSize = CGSize(width: layout.size.width, height: max(0.0, y - 24.0))
+        if wasAtTop {
+            self.scrollView.contentOffset = CGPoint(x: 0.0, y: -top)
+        }
+        self.updateTopCover()
+    }
+
+    private func updateTopCover() {
+        let scrolled = self.scrollView.contentOffset.y + self.scrollView.contentInset.top
+        self.topCover.alpha = max(0.0, min(1.0, scrolled / 8.0))
+    }
+
+    public func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        self.updateTopCover()
     }
 
     private func updateHeader() {
@@ -190,15 +243,76 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
         self.optionsButton.accessibilityLabel = self.strings.options
     }
 
-    private func rebuild() {
+    private func setRevealed(_ value: Bool) {
+        NewgramHomeSettings.isRevealed = value
+        self.rebuild(animated: true)
+    }
+
+    private func rebuild(animated: Bool = false) {
         guard self.isNodeLoaded else {
             return
         }
+        let theme = self.presentationData.theme
         self.waiting = self.collectWaiting()
-        self.tableView.backgroundColor = self.presentationData.theme.list.blocksBackgroundColor
-        self.tableView.separatorColor = self.presentationData.theme.list.itemBlocksSeparatorColor
+        self.displayNode.view.backgroundColor = theme.list.blocksBackgroundColor
+        self.topCover.backgroundColor = theme.list.blocksBackgroundColor
         self.updateHeader()
-        self.tableView.reloadData()
+        UIView.performWithoutAnimation {
+            self.updateWaiting(theme: theme)
+            self.updateRecommendations(theme: theme)
+        }
+        self.updateLayout(animated: animated)
+    }
+
+    private func updateWaiting(theme: PresentationTheme) {
+        var rows: [(view: NewgramPressableRow, height: CGFloat)] = []
+        var kept: [EnginePeer.Id: NewgramWaitingRow] = [:]
+        if NewgramHomeSettings.isRevealed {
+            for chat in self.waiting {
+                // A chat keeps its row, so its avatar is not loaded again on every update.
+                let row = self.waitingRows[chat.peer.id] ?? NewgramWaitingRow()
+                row.update(context: self.context, theme: theme, chat: chat)
+                row.pressed = { [weak self] in
+                    self?.performAction?(.chat(chat.peer))
+                }
+                kept[chat.peer.id] = row
+                rows.append((view: row, height: NewgramWaitingRow.height))
+            }
+        }
+        self.waitingRows = kept
+        if rows.isEmpty {
+            if self.waiting.isEmpty {
+                self.noticeRow.update(theme: theme, symbol: "checkmark", color: 0x34C759, title: self.strings.nobodyWaiting, text: nil, hasArrow: false)
+            } else {
+                self.noticeRow.update(theme: theme, symbol: "eye.slash.fill", color: 0x8E8E93, title: self.strings.hidden(self.waiting.count), text: nil, hasArrow: false)
+            }
+            self.noticeRow.isEnabled = !self.waiting.isEmpty
+            rows.append((view: self.noticeRow, height: NewgramItemRow.height(text: nil)))
+        }
+        let buttonTitle = self.waiting.isEmpty ? nil : (NewgramHomeSettings.isRevealed ? self.strings.hide : self.strings.show)
+        self.waitingSection.update(theme: theme, title: self.strings.waiting, buttonTitle: buttonTitle, rows: rows)
+    }
+
+    private func updateRecommendations(theme: PresentationTheme) {
+        self.recommendationsSection.isHidden = !NewgramHomeSettings.value(.recommendations)
+        let all = self.strings.recommendations
+        let shown = self.isExpanded ? all : Array(all.prefix(NewgramHomeController.recommendationsShown))
+        var rows: [(view: NewgramPressableRow, height: CGFloat)] = []
+        for item in shown {
+            let row: NewgramItemRow
+            if let current = self.recommendationRows[item.symbol] {
+                row = current
+            } else {
+                row = NewgramItemRow()
+                self.recommendationRows[item.symbol] = row
+            }
+            row.update(theme: theme, symbol: item.symbol, color: item.color, title: item.title, text: item.text, hasArrow: true)
+            row.pressed = { [weak self] in
+                self?.performAction?(item.action)
+            }
+            rows.append((view: row, height: NewgramItemRow.height(text: item.text)))
+        }
+        self.recommendationsSection.update(theme: theme, title: self.strings.recommended, buttonTitle: self.isExpanded ? self.strings.less : self.strings.more, rows: rows)
     }
 
     private func isShownInWaiting(_ peer: EnginePeer) -> Bool {
@@ -272,116 +386,6 @@ public final class NewgramHomeController: ViewController, UITableViewDataSource,
             return author.compactDisplayTitle + ": " + text
         }
         return text
-    }
-
-    // MARK: Table
-
-    private var sections: [Section] {
-        return NewgramHomeSettings.value(.recommendations) ? [.waiting, .recommendations] : [.waiting]
-    }
-
-    private var showsWaitingChats: Bool {
-        return NewgramHomeSettings.isRevealed && !self.waiting.isEmpty
-    }
-
-    private var visibleRecommendations: [NewgramRecommendation] {
-        let all = self.strings.recommendations
-        return self.isExpanded ? all : Array(all.prefix(NewgramHomeController.recommendationsShown))
-    }
-
-    public func numberOfSections(in tableView: UITableView) -> Int {
-        return self.sections.count
-    }
-
-    public func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch self.sections[section] {
-        case .waiting:
-            return self.showsWaitingChats ? self.waiting.count : 1
-        case .recommendations:
-            return self.visibleRecommendations.count
-        }
-    }
-
-    public func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        switch self.sections[indexPath.section] {
-        case .waiting:
-            return self.showsWaitingChats ? 64.0 : 48.0
-        case .recommendations:
-            return 58.0
-        }
-    }
-
-    public func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        return 44.0
-    }
-
-    public func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-        let theme = self.presentationData.theme
-        switch self.sections[section] {
-        case .waiting:
-            let buttonTitle = self.waiting.isEmpty ? nil : (NewgramHomeSettings.isRevealed ? self.strings.hide : self.strings.show)
-            return NewgramSectionHeader(theme: theme, title: self.strings.waiting, buttonTitle: buttonTitle, action: { [weak self] in
-                NewgramHomeSettings.isRevealed = !NewgramHomeSettings.isRevealed
-                self?.reload(.waiting)
-            })
-        case .recommendations:
-            return NewgramSectionHeader(theme: theme, title: self.strings.recommended, buttonTitle: (self.isExpanded ? self.strings.less : self.strings.more) + (self.isExpanded ? " ▴" : " ▾"), action: { [weak self] in
-                guard let self else {
-                    return
-                }
-                self.isExpanded = !self.isExpanded
-                self.reload(.recommendations)
-            })
-        }
-    }
-
-    private func reload(_ section: Section) {
-        guard let index = self.sections.firstIndex(of: section) else {
-            return
-        }
-        self.tableView.reloadSections(IndexSet(integer: index), with: .fade)
-    }
-
-    public func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let theme = self.presentationData.theme
-        switch self.sections[indexPath.section] {
-        case .waiting:
-            if self.showsWaitingChats, let cell = tableView.dequeueReusableCell(withIdentifier: NewgramWaitingCell.identifier, for: indexPath) as? NewgramWaitingCell {
-                cell.update(context: self.context, theme: theme, chat: self.waiting[indexPath.row])
-                return cell
-            }
-            let cell = NewgramRowCell(style: .subtitle, reuseIdentifier: nil)
-            if self.waiting.isEmpty {
-                cell.update(theme: theme, symbol: "checkmark.circle.fill", title: self.strings.nobodyWaiting, text: nil)
-                cell.selectionStyle = .none
-            } else {
-                cell.update(theme: theme, symbol: "eye.slash", title: self.strings.hidden(self.waiting.count), text: nil)
-            }
-            return cell
-        case .recommendations:
-            let item = self.visibleRecommendations[indexPath.row]
-            let cell = tableView.dequeueReusableCell(withIdentifier: NewgramRowCell.identifier, for: indexPath)
-            if let cell = cell as? NewgramRowCell {
-                cell.update(theme: theme, symbol: item.symbol, title: item.title, text: item.text)
-                cell.accessoryType = .disclosureIndicator
-            }
-            return cell
-        }
-    }
-
-    public func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-        switch self.sections[indexPath.section] {
-        case .waiting:
-            if self.showsWaitingChats {
-                self.performAction?(.chat(self.waiting[indexPath.row].peer))
-            } else if !self.waiting.isEmpty {
-                NewgramHomeSettings.isRevealed = true
-                self.reload(.waiting)
-            }
-        case .recommendations:
-            self.performAction?(self.visibleRecommendations[indexPath.row].action)
-        }
     }
 
     @objc private func optionsPressed() {

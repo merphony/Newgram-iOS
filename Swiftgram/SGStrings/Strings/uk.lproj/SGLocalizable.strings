@@ -138,7 +138,7 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Приховати \"%@\"";
 "Settings.Folders.RememberLast" = "Відкривати останню папку";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram відкриє останню папку після перезапуску застосунку або зміни акаунту.";
+"Settings.Folders.RememberLast.Notice" = "Newgram відкриє останню папку після перезапуску застосунку або зміни акаунту.";
 
 "Settings.Folders.CompactNames" = "Зменшити відступи";
 "Settings.Folders.AllChatsTitle" = "Заголовок \"Усі чати\"";
@@ -208,7 +208,7 @@
 "Common.RestartRequired" = "Потрібен перезапуск";
 "Common.RestartNow" = "Перезавантажити";
 "Common.OpenTelegram" = "Відкрити Telegram";
-"Common.UseTelegramForPremium" = "Зверніть увагу, що для отримання Telegram Premium вам потрібен офіційний застосунок Telegram. Після отримання Telegram Premium, усі переваги стануть доступними у Swiftgram.";
+"Common.UseTelegramForPremium" = "Зверніть увагу, що для отримання Telegram Premium вам потрібен офіційний застосунок Telegram. Після отримання Telegram Premium, усі переваги стануть доступними у Newgram.";
 "Common.UpdateOS" = "Необхідне оновлення iOS";
 
 "Message.HoldToShowOrReport" = "Затисніть, щоб переглянути або поскаржитись.";
@@ -223,7 +223,7 @@
 "ContextMenu.SelectFromUser" = "Вибрати від автора";
 
 "Settings.ContextMenu" = "КОНТЕКСТНЕ МЕНЮ";
-"Settings.ContextMenu.Notice" = "Вимкнені елементи будуть доступні в підменю \"Swiftgram\".";
+"Settings.ContextMenu.Notice" = "Вимкнені елементи будуть доступні в підменю \"Newgram\".";
 
 
 "Settings.ChatSwipeOptions" = "Опції свайпу у списку чатів";
@@ -267,7 +267,7 @@
 "Settings.secondsInMessages" = "Секунди в повідомленнях";
 
 "Settings.CallConfirmation" = "Підтвердження викликів";
-"Settings.CallConfirmation.Notice" = "Swiftgram запитуватиме дозвіл перед здійсненням виклику.";
+"Settings.CallConfirmation.Notice" = "Newgram запитуватиме дозвіл перед здійсненням виклику.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Здійснити виклик?";
@@ -292,11 +292,11 @@
 "SessionBackup.LoggedIn" = "Увійшли";
 "SessionBackup.LoggedOut" = "Вийшли";
 "SessionBackup.DeleteAll.Title" = "Видалити всі сесії?";
-"SessionBackup.DeleteAll.Text" = "Всі сесії будуть видалені з Keychain.\n\nОблікові записи не будуть вийшли зі Swiftgram.";
+"SessionBackup.DeleteAll.Text" = "Всі сесії будуть видалені з Keychain.\n\nОблікові записи не будуть вийшли зі Newgram.";
 "SessionBackup.DeleteSingle.Title" = "Видалити 1 (одну) сесію?";
-"SessionBackup.DeleteSingle.Text" = "%@ сесія буде видалена з Keychain.\n\nОбліковий запис не буде вийшов зі Swiftgram.";
+"SessionBackup.DeleteSingle.Text" = "%@ сесія буде видалена з Keychain.\n\nОбліковий запис не буде вийшов зі Newgram.";
 "SessionBackup.RemoveFromApp.Title" = "Видалити обліковий запис з додатку?";
-"SessionBackup.RemoveFromApp.Text" = "%@ сесія БУДЕ ВИДАЛЕНА з Swiftgram! Сесія залишиться активною, щоб ви могли відновити її пізніше.";
+"SessionBackup.RemoveFromApp.Text" = "%@ сесія БУДЕ ВИДАЛЕНА з Newgram! Сесія залишиться активною, щоб ви могли відновити її пізніше.";
 "SessionBackup.Notice" = "Сесії зашифровані та зберігаються на пристрої. Сесії ніколи не залишають ваш пристрій.\n\nВАЖЛИВО: Для відновлення сесій на іншому пристрої або після скидання налаштувань, ви повинні ввімкнути шифрування резервних копій, в іншому випадку ключі не будуть перенесені.\n\nТАКОЖ: Сесії можуть бути відкликані Telegram або з іншого пристрою.";
 
 "MessageFilter.Title" = "Фільтр повідомлень";
@@ -564,37 +564,8 @@
 "Ayu.BackgroundMode.Off" = "Вимкнено";
 "Ayu.BackgroundMode.Notice" = "Як Newgram залишається на зв’язку у фоні. Усі акаунти лишаються підключеними, рендер зупиняється, обробляються лише вхідні повідомлення. Геолокація працює з мінімальною точністю та потребує доступу до геопозиції (краще «Завжди»).";
 "Ayu.NotificationPicture" = "Завантажити фото";
-"Ayu.AISection" = "Пошук та ШІ";
 "Ayu.SearchEngine" = "Пошуковик";
-"Ayu.Assistant" = "ШІ-асистент";
-"Ayu.AIProvider" = "Провайдер ШІ";
-"Ayu.AIKey" = "API-ключ";
-"Ayu.AIKeyNone" = "Не задано";
-"Ayu.AIModel" = "Модель";
-"Ayu.AIFooter" = "Пошуковик використовується для рядка вебпошуку в пошуку по чатах. Асистент звертається до вибраного провайдера напряму з пристрою. Newgram і Pollinations працюють без ключа; Groq, Gemini та OpenRouter дають безкоштовні ключі на своїх сайтах.";
-"Ayu.AIPlaceholder" = "Запитайте що завгодно";
-"Ayu.AIClear" = "Очистити";
-"Ayu.AIError" = "Помилка";
-"Ayu.AINeedKey" = "Цьому провайдеру потрібен API-ключ. Додайте його в налаштуваннях Newgram.";
-"Ayu.AIEmpty" = "Поставте запитання, щоб почати.";
 "Ayu.AICopy" = "Скопіювати";
-"Ayu.AIChats" = "Чати";
-"Ayu.AINewChat" = "Новий чат";
-"Ayu.AIRename" = "Перейменувати";
-"Ayu.AIDelete" = "Видалити";
-"Ayu.AIBubble" = "Кнопка асистента у списку чатів";
-"Ayu.Copilot" = "ШІ-аналіз";
-"Ayu.CopilotAsk" = "Запитати про цей чат…";
-"Ayu.CopilotEmpty" = "Поки нічого читати.";
-"Ayu.CopilotThinking" = "Читаю листування…";
-"Ayu.CopilotCopied" = "Скопійовано. Натисни на підказку, щоб вставити її в поле вводу.";
-"Ayu.CopilotToggle" = "ШІ-підказки в чатах";
-"Ayu.AILanguage" = "Мова відповідей";
-"Ayu.AILanguageAuto" = "Авто";
-"Ayu.AILanguageInfo" = "Мова, якою асистент відповідає завжди. Залиш порожнім, щоб він відповідав мовою запитання.";
-"Ayu.AIPersona" = "Персоналізація";
-"Ayu.AIPersonaInfo" = "Розкажи асистенту про себе і про те, як відповідати";
-"Ayu.AIPersonaHint" = "Відповідай коротко, клич мене Макс…";
 "Ayu.SupporterBadge" = "Бейдж підтримки";
 "Ayu.SupporterInfo" = "Підтримай AyuGram iOS на $%@ і отримай свій бейдж поруч з іменем. Його бачать усі користувачі AyuGram на будь-якій збірці. Оплата підтверджується автоматично.";
 "Ayu.SupporterRestore" = "Відновити бейдж";
@@ -625,16 +596,6 @@
 "Ayu.BadgeHint" = "Зміни зберігаються одразу і з’являються в інших користувачів Newgram протягом кількох хвилин.";
 "Ayu.FloatChat" = "Відкрити у вікні";
 "Ayu.FloatPlaceholder" = "Повідомлення";
-"Ayu.AIIntroTagline" = "кишеньковий привид";
-"Ayu.AIIntro1" = "прокидаюсь";
-"Ayu.AIIntro2" = "вантажу модулі";
-"Ayu.AIIntro3" = "налаштовую асистента";
-"Ayu.AIIntro4" = "готово";
-"Ayu.AIRecording" = "Запис… натисніть стоп, щоб надіслати";
-"Ayu.AIMicDenied" = "Дозвольте доступ до мікрофона в налаштуваннях iOS, щоб надсилати голос.";
-"Ayu.AISuggest1" = "Поясни щось простими словами";
-"Ayu.AISuggest2" = "Допоможи написати повідомлення";
-"Ayu.AISuggest3" = "Переклади текст";
 "Ayu.DisableLiquidGlass" = "Вимкнути Liquid Glass";
 "Ayu.DisableLiquidGlassInfo" = "Повертає класичний інтерфейс Telegram часів iOS 18: панелі на всю ширину, класичні таб-бар, поле введення, меню та списки налаштувань. Застосовується після перезапуску.";
 "Ayu.VirtualKeyboard" = "Власна клавіатура";
@@ -867,15 +828,6 @@
 "Ayu.Effects.RingColor.Custom" = "Свій";
 "Ayu.Effects.ProfileBubbles" = "Бульбашки в профілі";
 "Ayu.Effects.ProfileBubblesInfo" = "У профілях, де їх увімкнули, подарунки плавають навколо аватара у скляних бульбашках";
-"Ayu.AIStyleLearn" = "Вчити мій стиль спілкування";
-"Ayu.AIStyleLearnInfo" = "ШІ-підказки вивчають твої повідомлення з усіх чатів і пишуть як ти";
-"Ayu.AIStyle" = "Мій стиль спілкування";
-"Ayu.AIStyleInfo" = "Що асистент зрозумів про твою манеру письма. Можна редагувати; очисти поле, щоб усе забути й вчитися знову.";
-"Ayu.AIStyleHint" = "Короткі повідомлення з малої літери, без крапок…";
-"Ayu.AISaveImage" = "Зберегти у Фото";
-"Ayu.AICopyImage" = "Скопіювати зображення";
-"Ayu.AITokens" = "%@ токенів";
-"Ayu.AISeconds" = "%@ с";
 "Ayu.Plugins.Title" = "Плагіни";
 "Ayu.Plugins.Installed" = "Встановлені";
 "Ayu.Plugins.Empty" = "Плагінів поки немає.";
@@ -1010,19 +962,8 @@
 "Ayu.DeepLink.Copied" = "Посилання скопійовано";
 "Ayu.DeepLink.Screens" = "Екрани";
 "Ayu.DeepLink.Toggles" = "Перемикачі";
-"Ayu.DeepLink.Footer" = "Натисніть на рядок, щоб скопіювати посилання. Посилання можна вставити в будь-який чат або попросити ШІ-асистента його надіслати: натискання відкриє потрібний екран. Посилання перемикачів питають підтвердження; замініть /on на /off, щоб вимкнути. Функції з позначкою Custom у стандартній версії відкривають пост із Custom-збіркою.";
+"Ayu.DeepLink.Footer" = "Натисніть на рядок, щоб скопіювати посилання. Посилання можна вставити в будь-який чат: натискання відкриє потрібний екран. Посилання перемикачів питають підтвердження; замініть /on на /off, щоб вимкнути. Функції з позначкою Custom у стандартній версії відкривають пост із Custom-збіркою.";
 "Ayu.DeepLink.Effects" = "Ефекти";
-"Ayu.DeepLink.GeminiKey" = "Свій ключ Gemini";
-"Ayu.AIKeyStored" = "Ключ збережено. Введіть новий, щоб замінити його, або залиште поле порожнім, щоб зберегти попередній.";
-"Ayu.AIKeyFailed" = "Не вдалося змінити API-ключ. Перевірте ключ і спробуйте ще раз.";
-"Ayu.AIKeySaveSwitch" = "Зберегти й перейти на Gemini";
-"Ayu.AIKeySwitch" = "Використати збережений ключ Gemini";
-"Ayu.AIKeyDelete" = "Видалити збережений ключ";
-"Ayu.DeepLink.GeminiKeyInfo" = "Отримайте безкоштовний ключ у Google AI Studio та вставте його сюди. Після переходу на Gemini асистент використовуватиме ваш ключ для відповідей і зображень.";
-"Ayu.DeepLink.GeminiGet" = "Отримати безкоштовний ключ";
-"Ayu.DeepLink.GeminiPaste" = "Вставити ключ";
-"Ayu.AIOverloaded" = "API-ключ перевантажено. Отримайте безкоштовний ключ Gemini на https://aistudio.google.com/apikey і вставте його сюди: ayugram://geminikey";
-"Ayu.AIModelChanged" = "Модель змінилася на «%@». Не влаштовує? Натисніть, щоб отримати безкоштовний ключ Gemini";
 "Ayu.ProfileStyle.Section" = "Стиль профілю";
 "Ayu.ProfileStyle.Accent" = "Колір кнопок і тексту";
 "Ayu.ProfileStyle.Plate" = "Колір плашок";
@@ -1188,7 +1129,7 @@
 "Ayu.Spotify.Liked" = "Додано до «Улюблених треків»";
 "Ayu.Spotify.Unliked" = "Видалено з «Улюблених треків»";
 "Ayu.ChatListV2" = "Новий список чатів";
-"Ayu.ChatListV2Info" = "Список чатів з Telegram 13.5. Асистент, кнопка режиму привида й приховування історій працюють лише в класичному списку. Застосовується після перезапуску.";
+"Ayu.ChatListV2Info" = "Список чатів з Telegram 13.5. Кнопка режиму привида й приховування історій працюють лише в класичному списку. Застосовується після перезапуску.";
 "Ayu.MessageStyle" = "Стиль повідомлень";
 "Ayu.MessageStyle.Auto" = "Авто";
 "Ayu.MessageStyle.Plain" = "Без бульбашок";
@@ -1235,7 +1176,7 @@
 "Ayu.Designer.PartialSave" = "Частину медіа вже збережено. Спробуй зберегти ще раз, щоб застосувати макет. Вихід не скасує завершені завантаження.";
 "Ayu.Designer.WaitUpload" = "Зачекай, поки медіа буде готове.";
 "Ayu.Designer.AddMediaText" = "Розмісти фото чи відео будь-де в профілі. Інші користувачі Newgram побачать його лише після натискання «Зберегти».";
-"Ayu.Settings.ExportInfo" = "Можна перенести частину налаштувань Newgram і Swiftgram. Плагіни, їхні дані, ключі, дані облікових записів і дозволи залишаться на цьому пристрої.";
+"Ayu.Settings.ExportInfo" = "Можна перенести частину налаштувань Newgram і Newgram. Плагіни, їхні дані, ключі, дані облікових записів і дозволи залишаться на цьому пристрої.";
 "Ayu.Settings.ExportAll" = "Налаштування та файли оформлення";
 "Ayu.Settings.ExportOnly" = "Лише налаштування";
 "Ayu.Settings.ExportSkipped" = "Пропущено файлів: %@";
@@ -1400,7 +1341,6 @@
 "Ayu.Effects.GlassClarity" = "Прозорість скла";
 "Ayu.Effects.GlassBlur" = "Розмиття шпалер";
 "Ayu.GhostExceptions.Select" = "Вибрати чати";
-"Ayu.AIStyleReset" = "Скинути стиль";
 "Settings.NY.Style.snow" = "Сніг";
 "Settings.NY.Style.lightning" = "Блискавки";
 "Settings.CompactMessagePreview" = "Компактне прев'ю повідомлень";
@@ -1414,11 +1354,6 @@
 "Ayu.IgnoreIOSRestrictions" = "Ігнорувати обмеження iOS";
 "Ayu.SensitiveContent" = "Показувати чутливий контент";
 "Ayu.NSFWFilter" = "Фільтр NSFW";
-"Ayu.AIChatCommand" = "Команда в чатах";
-"Ayu.AIChatPrefix" = "Префікс команди";
-"Ayu.AISignature" = "Підпис до відповідей";
-"Ayu.AITypingSpeed" = "Швидкість друку";
-"Ayu.AIServerHelp" = "Допомога сервера AyuGram";
 "Ayu.Sending.Title" = "Налаштування надсилання";
 "Ayu.ReadAll.Title" = "Прочитати всі повідомлення";
 "Ayu.Panels.Title" = "Панелі";
@@ -1451,10 +1386,6 @@
 "Ayu.Power.Rules.Header" = "Обмеження під час нагріву";
 "Ayu.IgnoreIOSRestrictionsInfo" = "Канали, боти й повідомлення, приховані лише на iOS (правила App Store), відкриваються як на Android і ПК";
 "Ayu.NSFWFilterInfo" = "Розмиває дорослі фото, відео та стікери в чатах прямо на телефоні; натисни, щоб подивитися. Модель: NSFWDetector © 2018 LOVOO GmbH (BSD-3).";
-"Ayu.AIChatCommandInfo" = "Напиши .ai або .ші (також .ии, .ia, .ki, .фш; з + наприкінці — з контекстом чату) у будь-якому чаті, щоб надіслати відповідь ШІ стрімом.";
-"Ayu.AIServerHelpInfo" = "OpenAI через сервер AyuGram не ходить. З іншим своїм ключем через нього йдуть питання про свіжі події (Gemini), картинки, з якими ключ не впорався, і розшифровка голосу (крім Groq). Вимкни, щоб усе йшло лише через твій ключ.";
-"Ayu.AIServerHelpOffImage" = "Твій ключ не зміг намалювати картинку, а допомога сервера AyuGram вимкнена.";
-"Ayu.AIServerHelpOffVoice" = "Розшифровка голосу зі своїм ключем працює лише з Groq та OpenAI. Увімкни допомогу сервера AyuGram або вибери один із них.";
 "Ayu.AppleMusicDenied" = "Дозволь Newgram доступ до Apple Music у Параметрах iPhone → Newgram";
 "Ayu.LyricsRomanizationInfo" = "Під рядками японською, китайською та корейською показується читання латиницею";
 "Ayu.MusicLinkCardsInfo" = "Показувати музичні картки замість звичайного прев'ю для посилань SoundCloud, Spotify та Apple Music";
@@ -1520,7 +1451,7 @@
 "Ayu.NotifyRules.Keywords.Hide" = "Решту приховувати";
 "Ayu.NotifyRules.Keywords.Quiet" = "Решту без звуку";
 "Ayu.NotifyRules.Keywords.Mentions" = "Згадки та відповіді завжди";
-"Ayu.NotifyRules.Keywords.Footer" = "Сповіщення без цих слів приховується або приходить тихо, без банера. Приховування працює на більшості версій iOS; якщо приховане все одно з'являється, увімкни «[OLD] Fix empty notifications» у меню налагодження Swiftgram. Якщо попередній перегляд повідомлень вимкнено, текст невідомий, і такі сповіщення теж відфільтруються.";
+"Ayu.NotifyRules.Keywords.Footer" = "Сповіщення без цих слів приховується або приходить тихо, без банера. Приховування працює на більшості версій iOS; якщо приховане все одно з'являється, увімкни «[OLD] Fix empty notifications» у меню налагодження Newgram. Якщо попередній перегляд повідомлень вимкнено, текст невідомий, і такі сповіщення теж відфільтруються.";
 "Ayu.NotifyRules.Alerts.Header" = "ВИДАЛЕННЯ ТА ПРАВКИ";
 "Ayu.NotifyRules.Alerts.Deleted" = "Видалені повідомлення";
 "Ayu.NotifyRules.Alerts.Edited" = "Змінені повідомлення";
@@ -1532,18 +1463,15 @@
 "Ayu.NotifyRules.Alert.Edited" = "Змінено: %1$@ → %2$@";
 "Ayu.NotifyRules.Alert.ChatDeleted" = "Чат видалено. Повідомлення збережено в Newgram.";
 "Ayu.NotifyRules.Alert.Media" = "медіа";
-"Ayu.Server.Title" = "Сервер AyuGram";
-"Ayu.Server.Info" = "Через нього йдуть бейджі, Profile Extras, маркетплейс плагінів, перевірка посилань, пуші Bark і безкоштовний ШІ. Вимкни, і AyuGram нічого не надсилатиме на свій сервер.";
-"Ayu.Server.InfoOff" = "Вимкнено: AyuGram нічого не надсилає на свій сервер. Функції, яким він потрібен, на паузі.";
-"Ayu.Server.OffTitle" = "Вимкнути сервер AyuGram?";
-"Ayu.Server.OffText" = "Перестануть працювати:\n\n• нові бейджі та Profile Extras, твої й чужі (вже завантажені залишаться)\n• маркетплейс і перевірка плагінів\n• перевірка посилань і сигнал про чужу сесію\n• пуш-сповіщення через Bark\n• безкоштовний ШІ AyuGram і допомога сервера\n• частина текстів пісень і скарги на шахраїв\n\nНові попередження про шахраїв з нього теж не прийдуть. Telegram, історія, режим привида, встановлені плагіни й оновлення застосунку працюватимуть далі. Увімкнути назад можна будь-коли.";
+"Ayu.Server.Title" = "Сервер Newgram";
+"Ayu.Server.Info" = "Через нього йдуть бейджі, Profile Extras, маркетплейс плагінів, перевірка посилань і пуші Bark. Вимкни, і Newgram нічого не надсилатиме на свій сервер.";
+"Ayu.Server.InfoOff" = "Вимкнено: Newgram нічого не надсилає на свій сервер. Функції, яким він потрібен, на паузі.";
+"Ayu.Server.OffTitle" = "Вимкнути сервер Newgram?";
+"Ayu.Server.OffText" = "Перестануть працювати:\n\n• нові бейджі та Profile Extras, твої й чужі (вже завантажені залишаться)\n• маркетплейс і перевірка плагінів\n• перевірка посилань і сигнал про чужу сесію\n• пуш-сповіщення через Bark\n• частина текстів пісень і скарги на шахраїв\n\nНові попередження про шахраїв з нього теж не прийдуть. Telegram, історія, режим привида, встановлені плагіни й оновлення застосунку працюватимуть далі. Увімкнути назад можна будь-коли.";
 "Ayu.Server.Off" = "Вимкнути";
 "Ayu.Server.Keep" = "Залишити ввімкненим";
 "Ayu.Server.On" = "Увімкнути";
-"Ayu.Server.Needed" = "Для цього потрібен сервер AyuGram, а він вимкнений. Увімкнути його можна в AyuGram > Безпека.";
-"Ayu.Server.AI" = "Провайдер AyuGram працює через сервер AyuGram, а він вимкнений. Вибери іншого провайдера ШІ або ввімкни сервер в AyuGram > Безпека.";
-"Ayu.Server.AIPart" = "Твій провайдер сам цього не вміє, а сервер AyuGram вимкнений. Вибери Google Gemini чи OpenAI або ввімкни сервер в AyuGram > Безпека.";
-"Ayu.Server.AIVoice" = "Для голосу потрібен Groq або OpenAI зі своїм ключем, а сервер AyuGram вимкнений. Вибери один із них або ввімкни сервер в AyuGram > Безпека.";
+"Ayu.Server.Needed" = "Для цього потрібен сервер Newgram, а він вимкнений. Увімкнути його можна в Newgram > Безпека.";
 "Ayu.WalletHistory.Failed" = "Не вдалося завантажити транзакції";
 "Ayu.WalletHistory.Retry" = "Спробувати ще раз";
 "Ayu.WalletHistory.Paused" = "Поки трапляються лише дрібні вхідні";

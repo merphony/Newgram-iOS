@@ -43,11 +43,6 @@ ru|батарея|link.page.Ayu.Power.Section
 ru|сервер|toggle.server
 ru|отключить сервер|toggle.server
 ru|+1|toggle.repeatMessage
-ru|чатгпт|link.assistant
-ru|ии|link.assistant
-ru|ключ gemini|link.aiKey
-ru|свой ключ|link.aiKey
-ru|джемини|link.aiProvider
 ru|ватсап|link.importChat
 ru|перенести настройки|link.exportSettings
 ru|бэкап настроек|link.exportSettings
@@ -101,7 +96,6 @@ uk|енергозбереження|link.page.Ayu.Power.Section
 uk|експорт|link.exportSettings
 uk|не турбувати|link.notificationRules
 uk|зміна голосу|link.voiceEffects
-uk|штучний інтелект|link.assistant
 uk|іконка|row.customIcon.Ayu.CustomIcon.Title
 uk|прокси|empty
 uk|погода|empty

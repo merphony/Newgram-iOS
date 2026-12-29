@@ -420,7 +420,6 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
 }
 
 public var ayuGramOpenWebSearch: ((AccountContext, String) -> Void)?
-public var ayuGramOpenAssistant: ((AccountContext) -> Void)?
 
 /// What a peer result says beyond its title where the search asks for it (`ChatListNodePeersFilter.displaySearchPeerDetails`,
 /// the forward picker): the presence or member count of its second line, and the query whose match its title highlights.

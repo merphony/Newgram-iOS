@@ -153,7 +153,7 @@
 /* Example: Hide "All Chats" */
 "Settings.Folders.AllChatsHidden" = "Hide \"%@\"";
 "Settings.Folders.RememberLast" = "Open Last Folder";
-"Settings.Folders.RememberLast.Notice" = "Swiftgram will open the last used folder when you restart the app or switch accounts.";
+"Settings.Folders.RememberLast.Notice" = "Newgram will open the last used folder when you restart the app or switch accounts.";
 
 "Settings.Folders.CompactNames" = "Smaller spacing";
 "Settings.Folders.AllChatsTitle" = "\"All Chats\" title";
@@ -184,7 +184,7 @@
 /* Do not translate */
 "Settings.Translation.Backend.gtranslate" = "GTranslate";
 "Settings.Translation.Backend.system" = "On device (iOS)";
-"Settings.Translation.Backend.Notice" = "Swiftgram will fallback to %@ if selected translation service is not available.";
+"Settings.Translation.Backend.Notice" = "Newgram will fallback to %@ if selected translation service is not available.";
 "Settings.Translation.Backend.System.Notice" = "Messages are translated right on your iPhone with Apple Translate, nothing is sent to servers. The first time, iOS may ask to download the language.";
 
 "Settings.Transcription.Header" = "VOICE-TO-TEXT";
@@ -193,7 +193,7 @@
 "Settings.Transcription.Backend.default" = "Telegram";
 /* Do not translate */
 "Settings.Transcription.Backend.apple" = "Apple";
-"Settings.Transcription.Backend.Notice" = "Swiftgram will fallback to %@ if selected transcription service is not available.";
+"Settings.Transcription.Backend.Notice" = "Newgram will fallback to %@ if selected transcription service is not available.";
 
 "Stories.Warning.Author" = "Author";
 "Stories.Warning.ViewStory" = "View Story?";
@@ -242,7 +242,7 @@
 "Common.RestartRequired" = "Restart required";
 "Common.RestartNow" = "Restart Now";
 "Common.OpenTelegram" = "Open Telegram";
-"Common.UseTelegramForPremium" = "Please note that to get Telegram Premium, you must use the official Telegram app. Once you have obtained Telegram Premium, all its features will become available in Swiftgram.";
+"Common.UseTelegramForPremium" = "Please note that to get Telegram Premium, you must use the official Telegram app. Once you have obtained Telegram Premium, all its features will become available in Newgram.";
 "Common.UpdateOS" = "iOS update required";
 "Common.KnowWhatYouDo" = "Please, change these settings only if you know what they do.";
 
@@ -258,7 +258,7 @@
 "ContextMenu.SelectFromUser" = "Select from Author";
 
 "Settings.ContextMenu" = "CONTEXT MENU";
-"Settings.ContextMenu.Notice" = "Disabled entries will be available in \"Swiftgram\" sub-menu.";
+"Settings.ContextMenu.Notice" = "Disabled entries will be available in \"Newgram\" sub-menu.";
 
 
 "Settings.ChatSwipeOptions" = "Chat List Swipe Options";
@@ -302,7 +302,7 @@
 "Settings.secondsInMessages" = "Seconds in Messages";
 
 "Settings.CallConfirmation" = "Call Confirmation";
-"Settings.CallConfirmation.Notice" = "Swiftgram will ask for your confirmation before making a call.";
+"Settings.CallConfirmation.Notice" = "Newgram will ask for your confirmation before making a call.";
 
 /* Confirmation before making a Call */
 "CallConfirmation.Audio.Title" = "Make a Call?";
@@ -327,11 +327,11 @@
 "SessionBackup.LoggedIn" = "Logged In";
 "SessionBackup.LoggedOut" = "Logged Out";
 "SessionBackup.DeleteAll.Title" = "Delete All Sessions?";
-"SessionBackup.DeleteAll.Text" = "All sessions will be removed from Keychain.\n\nAccounts will not be logged out from Swiftgram.";
+"SessionBackup.DeleteAll.Text" = "All sessions will be removed from Keychain.\n\nAccounts will not be logged out from Newgram.";
 "SessionBackup.DeleteSingle.Title" = "Delete 1 (one) Session?";
-"SessionBackup.DeleteSingle.Text" = "%@ session will be removed from Keychain.\n\nAccount will not be logged out from Swiftgram.";
+"SessionBackup.DeleteSingle.Text" = "%@ session will be removed from Keychain.\n\nAccount will not be logged out from Newgram.";
 "SessionBackup.RemoveFromApp.Title" = "Remove account from App?";
-"SessionBackup.RemoveFromApp.Text" = "%@ session WILL BE REMOVED from Swiftgram! Session will remain active, so you can restore it later.";
+"SessionBackup.RemoveFromApp.Text" = "%@ session WILL BE REMOVED from Newgram! Session will remain active, so you can restore it later.";
 "SessionBackup.Notice" = "Sessions are encrypted and stored in the device Keychain. Sessions never leave your device.\n\nIMPORTANT: To restore sessions on a new device or after an OS reset, you MUST enable encrypted backups, otherwise Keychain won't be transfered.\n\nNOTE: Sessions may still be revoked by Telegram or from another device.";
 
 "MessageFilter.Title" = "Message Filter";
@@ -595,37 +595,8 @@
 "Ayu.BackgroundMode.Off" = "Off";
 "Ayu.BackgroundMode.Notice" = "How Newgram stays connected in the background. All accounts stay online; rendering stops and only incoming messages are processed. Location uses the lowest accuracy and needs location access (\"Always\" is best).";
 "Ayu.NotificationPicture" = "Download picture";
-"Ayu.AISection" = "Search and AI";
 "Ayu.SearchEngine" = "Search engine";
-"Ayu.Assistant" = "AI assistant";
-"Ayu.AIProvider" = "AI provider";
-"Ayu.AIKey" = "API key";
-"Ayu.AIKeyNone" = "Not set";
-"Ayu.AIModel" = "Model";
-"Ayu.AIFooter" = "The search engine is used for the web search row in chat search. The assistant talks to the selected provider directly from your device. Newgram and Pollinations work without a key; Groq, Gemini and OpenRouter give free keys on their sites.";
-"Ayu.AIPlaceholder" = "Ask anything";
-"Ayu.AIClear" = "Clear";
-"Ayu.AIError" = "Error";
-"Ayu.AINeedKey" = "This provider needs an API key. Add it in Newgram settings.";
-"Ayu.AIEmpty" = "Ask a question to start.";
 "Ayu.AICopy" = "Copy";
-"Ayu.AIChats" = "Chats";
-"Ayu.AINewChat" = "New chat";
-"Ayu.AIRename" = "Rename";
-"Ayu.AIDelete" = "Delete";
-"Ayu.AIBubble" = "Assistant button in chat list";
-"Ayu.Copilot" = "AI analysis";
-"Ayu.CopilotAsk" = "Ask about this chat…";
-"Ayu.CopilotEmpty" = "No messages to read yet.";
-"Ayu.CopilotThinking" = "Reading the chat…";
-"Ayu.CopilotCopied" = "Copied. Tap a hint to put it into the message field.";
-"Ayu.CopilotToggle" = "AI hints in chats";
-"Ayu.AILanguage" = "Answer language";
-"Ayu.AILanguageAuto" = "Auto";
-"Ayu.AILanguageInfo" = "Language the assistant always answers in. Leave empty to follow the question.";
-"Ayu.AIPersona" = "Personalization";
-"Ayu.AIPersonaInfo" = "Tell the assistant about yourself and how to answer";
-"Ayu.AIPersonaHint" = "Short answers, call me Max…";
 "Ayu.SupporterBadge" = "Supporter badge";
 "Ayu.SupporterInfo" = "Support AyuGram iOS with $%@ and get your own badge next to your name. Everyone on AyuGram sees it, on any build. Payments are confirmed automatically.";
 "Ayu.SupporterRestore" = "Restore badge";
@@ -656,16 +627,6 @@
 "Ayu.BadgeHint" = "Changes are saved right away and show up for other Newgram users within a few minutes.";
 "Ayu.FloatChat" = "Open in floating window";
 "Ayu.FloatPlaceholder" = "Message";
-"Ayu.AIIntroTagline" = "your pocket ghost";
-"Ayu.AIIntro1" = "waking up";
-"Ayu.AIIntro2" = "loading modules";
-"Ayu.AIIntro3" = "tuning the assistant";
-"Ayu.AIIntro4" = "ready";
-"Ayu.AIRecording" = "Recording… tap stop to send";
-"Ayu.AIMicDenied" = "Allow microphone access in iOS Settings to send voice.";
-"Ayu.AISuggest1" = "Explain something in simple words";
-"Ayu.AISuggest2" = "Help me write a message";
-"Ayu.AISuggest3" = "Translate a text";
 "Ayu.DisableLiquidGlass" = "Disable Liquid Glass";
 "Ayu.DisableLiquidGlassInfo" = "Brings back the classic Telegram interface from iOS 18: full-width bars, the classic tab bar, input panel, menus and settings lists. Applies after restart.";
 "Ayu.VirtualKeyboard" = "Built-in Keyboard";
@@ -917,15 +878,6 @@
 "Ayu.ProfileExtras.ShowGiftAyu" = "Show to Newgram users";
 "Ayu.ProfileExtras.GiftHiddenAyu" = "Hidden from Newgram users";
 "Ayu.ProfileExtras.GiftShownAyu" = "Visible to Newgram users again";
-"Ayu.AIStyleLearn" = "Learn my writing style";
-"Ayu.AIStyleLearnInfo" = "AI hints study your own messages from all chats and write like you";
-"Ayu.AIStyle" = "My writing style";
-"Ayu.AIStyleInfo" = "What the assistant learned about how you write. Edit it freely; clear it to forget everything and start learning again.";
-"Ayu.AIStyleHint" = "Short lowercase messages, no periods…";
-"Ayu.AISaveImage" = "Save to Photos";
-"Ayu.AICopyImage" = "Copy image";
-"Ayu.AITokens" = "%@ tokens";
-"Ayu.AISeconds" = "%@ s";
 "Ayu.Plugins.Title" = "Plugins";
 "Ayu.Plugins.Installed" = "Installed";
 "Ayu.Plugins.Empty" = "No plugins yet.";
@@ -1060,19 +1012,8 @@
 "Ayu.DeepLink.Copied" = "Link copied";
 "Ayu.DeepLink.Screens" = "Screens";
 "Ayu.DeepLink.Toggles" = "Switches";
-"Ayu.DeepLink.Footer" = "Tap a row to copy its link. Paste a link in any chat or ask the AI assistant to send one: tapping it opens the screen. Switch links ask before changing anything; replace /on with /off to turn a switch off. Features marked Custom open the post with the Custom build in the standard version.";
+"Ayu.DeepLink.Footer" = "Tap a row to copy its link. Paste a link in any chat: tapping it opens the screen. Switch links ask before changing anything; replace /on with /off to turn a switch off. Features marked Custom open the post with the Custom build in the standard version.";
 "Ayu.DeepLink.Effects" = "Effects";
-"Ayu.DeepLink.GeminiKey" = "Your Gemini API key";
-"Ayu.AIKeyStored" = "A key is saved. Enter a new one to replace it. Leave the field blank to keep it.";
-"Ayu.AIKeyFailed" = "Could not update the API key. Check the key and try again.";
-"Ayu.AIKeySaveSwitch" = "Save and switch to Gemini";
-"Ayu.AIKeySwitch" = "Use saved Gemini key";
-"Ayu.AIKeyDelete" = "Delete saved key";
-"Ayu.DeepLink.GeminiKeyInfo" = "Get a free key from Google AI Studio and paste it here. When you switch to Gemini, the assistant will use your key for answers and images.";
-"Ayu.DeepLink.GeminiGet" = "Get a free key";
-"Ayu.DeepLink.GeminiPaste" = "Paste key";
-"Ayu.AIOverloaded" = "API key overloaded. Get your free Gemini API key at https://aistudio.google.com/apikey and paste it here: ayugram://geminikey";
-"Ayu.AIModelChanged" = "Model changed to “%@”. Not happy with it? Tap to get your free Gemini API key";
 "Ayu.ProfileStyle.Section" = "Profile style";
 "Ayu.ProfileStyle.Accent" = "Button & text color";
 "Ayu.ProfileStyle.Plate" = "Plate color";
@@ -1149,18 +1090,6 @@
 "Ayu.Guard.ResetTitle" = "Log out?";
 "Ayu.Guard.ResetText" = "You will need to log in again with a code. Your chats stay on Telegram's servers. The old session key stops working right away.";
 "Ayu.Guard.ResetConfirm" = "Log out";
-"Ayu.AIChatCommand" = "Command in chats";
-"Ayu.AIChatCommandInfo" = "Use .ai or .ии (also .ші, .ia, .ki, .фш; add + for chat context) in any chat to stream an AI reply.";
-"Ayu.AIChatPrefix" = "Command prefix";
-"Ayu.AIChatPrefixInfo" = "Your own prefix in addition to the built-in .ai, .ии, .ші, .ia, .ki and .фш.";
-"Ayu.AISignature" = "Reply signature";
-"Ayu.AITypingSpeed" = "Typing speed";
-"Ayu.AITypingSpeedFast" = "Fast";
-"Ayu.AITypingSpeedNormal" = "Normal";
-"Ayu.AITypingSpeedSlow" = "Slow";
-"Ayu.AISendToChat" = "Send to chat";
-"Ayu.AIReplyInChat" = "Reply in chat";
-"Ayu.AIStop" = "Stop";
 "Ayu.Py.InstallKind" = "exteraGram plugin (Python)";
 "Ayu.Py.InstallAccess" = "It can read and send messages, use the network and send requests to Telegram as you. Newgram always asks about logins, passwords, payments and deletions.";
 "Ayu.Py.Compat.Full" = "Runs on the built-in Python 3.11, Android calls are translated for iOS. If something has no iOS version, the plugin log will say so.";
@@ -1265,10 +1194,6 @@
 "Ayu.TerminatedNoticeToggle" = "Notify when Newgram is closed";
 "Ayu.Page.Privacy" = "Ghost & privacy";
 "Ayu.Page.Chats" = "Chats & messages";
-"Ayu.AIStyleSamples" = "Messages collected for learning: %@";
-"Ayu.AIStyleReset" = "Reset style";
-"Ayu.AIStyleResetInfo" = "Deletes the learned notes and collected messages. The assistant will start learning again.";
-"Ayu.AIStyleResetConfirm" = "Forget everything the assistant learned about your writing style?";
 "Ayu.RoundStudio.Title" = "Round video studio";
 "Ayu.RoundStudio.Ring" = "BORDER";
 "Ayu.RoundStudio.RingNone" = "None";
@@ -1327,10 +1252,6 @@
 "Ayu.Designer.Element.balance" = "Balance";
 "Ayu.Designer.Element.music" = "Music";
 "Ayu.Designer.Element.bubbles" = "Gift bubbles";
-"Ayu.AIServerHelp" = "AyuGram server help";
-"Ayu.AIServerHelpInfo" = "OpenAI never goes through the AyuGram server. With another key of your own, questions about recent events (Gemini), pictures your key could not draw and voice transcription (except Groq) go through it. Turn off to use only your key.";
-"Ayu.AIServerHelpOffImage" = "Your key could not draw the picture and AyuGram server help is off.";
-"Ayu.AIServerHelpOffVoice" = "Voice transcription with your own key works only with Groq and OpenAI. Turn on AyuGram server help or pick one of them.";
 "Ayu.LegacyLayout" = "Legacy Newgram UI";
 "Ayu.LegacyLayoutInfo" = "All Newgram settings on one screen, as before the tabs. Applies after restart.";
 "Ayu.Plugins.TranslateDescriptions" = "Translate plugin descriptions";
@@ -1421,7 +1342,7 @@
 "Ayu.Spotify.Liked" = "Added to Liked Songs";
 "Ayu.Spotify.Unliked" = "Removed from Liked Songs";
 "Ayu.ChatListV2" = "New Chat List";
-"Ayu.ChatListV2Info" = "Telegram 13.5 chat list. Newgram assistant, Ghost Mode button and hidden stories work only in the classic list. Applies after restart.";
+"Ayu.ChatListV2Info" = "Telegram 13.5 chat list. Ghost Mode button and hidden stories work only in the classic list. Applies after restart.";
 "Ayu.MessageStyle" = "Message style";
 "Ayu.MessageStyle.Auto" = "Auto";
 "Ayu.MessageStyle.Plain" = "No bubbles";
@@ -1695,7 +1616,7 @@
 "Ayu.LoudWarning.Badge" = "Loud";
 "Ayu.Settings.Export" = "Export settings";
 "Ayu.Settings.Import" = "Import settings";
-"Ayu.Settings.ExportInfo" = "Transfer selected Newgram and Swiftgram settings. Plugins, their data, keys, account details and security permissions stay on this device.";
+"Ayu.Settings.ExportInfo" = "Transfer selected Newgram settings. Plugins, their data, keys, account details and security permissions stay on this device.";
 "Ayu.Settings.ExportAll" = "Settings and appearance files";
 "Ayu.Settings.ExportOnly" = "Settings only";
 "Ayu.Settings.ExportFailed" = "Could not create the config file.";
@@ -1728,7 +1649,7 @@
 "Ayu.AdaptiveIcons.ThemeColor" = "Theme color";
 "Ayu.AdaptiveIcons.CustomColor" = "Choose color…";
 "Ayu.AdaptiveIcons.ColorInfo" = "The theme color follows your accent color. Or pick any color from the palette.";
-"Ayu.AdaptiveIcons.Info" = "Repaints the colored icons in Telegram, Swiftgram and Newgram settings in one color. Screens that are already open update when you open them again.";
+"Ayu.AdaptiveIcons.Info" = "Repaints the colored icons in Telegram, Newgram settings in one color. Screens that are already open update when you open them again.";
 "Ayu.OLED.Header" = "OLED";
 "Ayu.OLED" = "OLED mode";
 "Ayu.OLED.Info" = "With a dark theme, the backgrounds of the chat list, settings and lists become pure black (#000000) and panels, menus and cards get darker. Saves battery on OLED screens. The light theme is not changed.";
@@ -1842,7 +1763,7 @@
 "Ayu.BadgeStudio.PresetsTemplates" = "Presets · Newgram";
 "Ayu.BadgeStudio.PresetsMore" = "More presets";
 "Ayu.BadgeStudio.PresetsClassic" = "Classic badges";
-"Ayu.BadgeStudio.PresetsFooter" = "Tapping a preset loads it into the editor, where you can change it and save it as your badge. Classic and Swiftgram badges turn on right away and replace the studio badge.";
+"Ayu.BadgeStudio.PresetsFooter" = "Tapping a preset loads it into the editor, where you can change it and save it as your badge. Classic and Newgram badges turn on right away and replace the studio badge.";
 "Ayu.ReadAll.Title" = "Read all messages";
 "Ayu.ReadAll.Footer" = "Marks every unread chat, topic, mention and reaction as read on Telegram servers, including the archive. Senders will see that you read their messages, even with Ghost Mode on.";
 "Ayu.ReadAll.ConfirmTitle" = "Read all messages?";
@@ -2011,7 +1932,7 @@
 "Ayu.NotifyRules.Keywords.Hide" = "Hide the Rest";
 "Ayu.NotifyRules.Keywords.Quiet" = "Show the Rest Silently";
 "Ayu.NotifyRules.Keywords.Mentions" = "Always Show Mentions and Replies";
-"Ayu.NotifyRules.Keywords.Footer" = "A notification without any of these words is hidden or arrives silently, without a banner. Hiding works on most iOS versions; if a hidden notification still shows up, turn on \"[OLD] Fix empty notifications\" in the Swiftgram debug menu. When message previews are turned off, the text isn't known and such notifications are filtered too.";
+"Ayu.NotifyRules.Keywords.Footer" = "A notification without any of these words is hidden or arrives silently, without a banner. Hiding works on most iOS versions; if a hidden notification still shows up, turn on \"[OLD] Fix empty notifications\" in the Newgram debug menu. When message previews are turned off, the text isn't known and such notifications are filtered too.";
 "Ayu.NotifyRules.Alerts.Header" = "DELETIONS AND EDITS";
 "Ayu.NotifyRules.Alerts.Deleted" = "Deleted Messages";
 "Ayu.NotifyRules.Alerts.Edited" = "Edited Messages";
@@ -2024,17 +1945,14 @@
 "Ayu.NotifyRules.Alert.ChatDeleted" = "The chat was deleted. Its messages are kept in Newgram.";
 "Ayu.NotifyRules.Alert.Media" = "media";
 "Ayu.Server.Title" = "Server needed";
-"Ayu.Server.Info" = "Badges, Profile Extras, the plugin marketplace, link checks, Bark push and the free AI go through it. Turn it off and AyuGram sends nothing to its own server.";
-"Ayu.Server.InfoOff" = "Off: AyuGram sends nothing to its own server. The features that need it are paused.";
-"Ayu.Server.OffTitle" = "Turn off the AyuGram server?";
-"Ayu.Server.OffText" = "These will stop working:\n\n• new supporter badges and Profile Extras, yours and other people's (already loaded ones stay)\n• the plugin marketplace and plugin scanning\n• link checks and the foreign session alert\n• Bark push notifications\n• the free AyuGram AI and server help\n• some lyrics and scam reports\n\nYou will also stop getting new scammer warnings from it. Telegram, history, ghost mode, installed plugins and app updates keep working. You can turn it back on at any time.";
+"Ayu.Server.Info" = "Badges, Profile Extras, the plugin marketplace, link checks and Bark push go through it. Turn it off and Newgram sends nothing to its own server.";
+"Ayu.Server.InfoOff" = "Off: Newgram sends nothing to its own server. The features that need it are paused.";
+"Ayu.Server.OffTitle" = "Turn off the Newgram server?";
+"Ayu.Server.OffText" = "These will stop working:\n\n• new supporter badges and Profile Extras, yours and other people's (already loaded ones stay)\n• the plugin marketplace and plugin scanning\n• link checks and the foreign session alert\n• Bark push notifications\n• some lyrics and scam reports\n\nYou will also stop getting new scammer warnings from it. Telegram, history, ghost mode, installed plugins and app updates keep working. You can turn it back on at any time.";
 "Ayu.Server.Off" = "Turn off";
 "Ayu.Server.Keep" = "Keep it on";
 "Ayu.Server.On" = "Turn on";
 "Ayu.Server.Needed" = "This feature works through a server, and Newgram does not have one yet.";
-"Ayu.Server.AI" = "The AyuGram provider works through the AyuGram server, and it is off. Pick another AI provider or turn the server on in AyuGram > Security.";
-"Ayu.Server.AIPart" = "Your provider cannot do this on its own, and the AyuGram server is off. Pick Google Gemini or OpenAI, or turn the server on in AyuGram > Security.";
-"Ayu.Server.AIVoice" = "Voice needs Groq or OpenAI with your own key, and the AyuGram server is off. Pick one of them or turn the server on in AyuGram > Security.";
 "Ayu.WalletHistory.Failed" = "Couldn't load the transactions";
 "Ayu.WalletHistory.Retry" = "Try Again";
 "Ayu.WalletHistory.Paused" = "Only tiny incoming transfers so far";

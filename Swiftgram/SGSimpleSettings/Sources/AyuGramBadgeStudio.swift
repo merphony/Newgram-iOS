@@ -51,7 +51,7 @@ public struct AyuBadgeLayer: Codable, Equatable {
         self.kind = kind
         switch kind {
         case .text:
-            self.text = "AYUGRAM"
+            self.text = "NEWGRAM"
         case .symbol:
             self.symbol = "sparkles"
             self.size = 11.0

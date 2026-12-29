@@ -1,49 +1,29 @@
 import SGSimpleSettings
 import UIKit
 
-private let ayuMarkLeftWing: [CGPoint] = [CGPoint(x: 215.0, y: 81.0), CGPoint(x: 165.4, y: 312.0), CGPoint(x: 70.5, y: 312.0)]
-private let ayuMarkLeftBlade: [CGPoint] = [CGPoint(x: 211.5, y: 188.0), CGPoint(x: 220.5, y: 182.0), CGPoint(x: 220.5, y: 364.0), CGPoint(x: 184.0, y: 322.0)]
-
 enum AyuGramAppBadgeHooks {
     static var studioImage: (String) -> UIImage? = { _ in nil }
     static var recolor: (UIImage, String) -> UIImage? = { _, _ in nil }
 }
 
-private func ayuMarkMirror(_ points: [CGPoint]) -> [CGPoint] {
-    return points.reversed().map { CGPoint(x: 460.0 - $0.x, y: $0.y) }
-}
-
-private func ayuRoundedPolygon(_ points: [CGPoint], radius: CGFloat) -> UIBezierPath {
-    let path = CGMutablePath()
-    guard points.count > 2 else {
-        return UIBezierPath()
-    }
-    let last = points[points.count - 1]
-    let first = points[0]
-    path.move(to: CGPoint(x: (last.x + first.x) / 2.0, y: (last.y + first.y) / 2.0))
-    for index in 0 ..< points.count {
-        let corner = points[index]
-        let next = points[(index + 1) % points.count]
-        path.addArc(tangent1End: corner, tangent2End: next, radius: radius)
-    }
-    path.closeSubpath()
-    return UIBezierPath(cgPath: path)
-}
-
+/// The Newgram mark on its 512-point canvas: two upright bars and the diagonal between them.
+/// The diagonal comes first, so the bars are drawn over its ends.
 func ayuMarkPaths(in rect: CGRect) -> [UIBezierPath] {
-    let scale = min(rect.width / 308.0, rect.height / 263.0)
-    let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY).scaledBy(x: scale, y: scale).translatedBy(x: -230.0, y: -228.5)
-    let shapes: [([CGPoint], CGFloat)] = [
-        (ayuMarkLeftWing, 9.0),
-        (ayuMarkLeftBlade, 4.0),
-        (ayuMarkMirror(ayuMarkLeftBlade), 4.0),
-        (ayuMarkMirror(ayuMarkLeftWing), 9.0)
-    ]
-    return shapes.map { points, radius in
-        let path = ayuRoundedPolygon(points, radius: radius)
+    let scale = min(rect.width / 264.0, rect.height / 296.0)
+    let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY).scaledBy(x: scale, y: scale).translatedBy(x: -256.0, y: -256.0)
+    let diagonal = UIBezierPath()
+    diagonal.move(to: CGPoint(x: 177.1, y: 144.0))
+    diagonal.addLine(to: CGPoint(x: 377.1, y: 320.0))
+    diagonal.addLine(to: CGPoint(x: 334.9, y: 368.0))
+    diagonal.addLine(to: CGPoint(x: 134.9, y: 192.0))
+    diagonal.close()
+    let left = UIBezierPath(roundedRect: CGRect(x: 124.0, y: 136.0, width: 64.0, height: 268.0), cornerRadius: 32.0)
+    let right = UIBezierPath(roundedRect: CGRect(x: 324.0, y: 108.0, width: 64.0, height: 268.0), cornerRadius: 32.0)
+    let paths = [diagonal, left, right]
+    for path in paths {
         path.apply(transform)
-        return path
     }
+    return paths
 }
 
 private func ayuMix(_ a: UIColor, _ b: UIColor) -> UIColor {
@@ -61,18 +41,27 @@ private func ayuMix(_ a: UIColor, _ b: UIColor) -> UIColor {
 }
 
 func ayuPlane(_ rect: CGRect, foreground: UIColor, secondary: UIColor) {
+    guard let context = UIGraphicsGetCurrentContext() else {
+        return
+    }
     let paths = ayuMarkPaths(in: rect)
-    let colors = [foreground, foreground, ayuMix(foreground, secondary), secondary]
+    let colors = [ayuMix(foreground, secondary), foreground, foreground]
+    // The parts overlap, so a see-through mark is drawn solid and faded as a whole.
+    var alpha: CGFloat = 1.0
+    foreground.getRed(nil, green: nil, blue: nil, alpha: &alpha)
+    context.saveGState()
+    context.setAlpha(alpha)
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
     for (path, color) in zip(paths, colors) {
-        color.setFill()
+        color.withAlphaComponent(1.0).setFill()
         path.fill()
     }
+    context.endTransparencyLayer()
+    context.restoreGState()
 }
 
-private let ayuIconBackground = UIColor(red: 43.0 / 255.0, green: 34.0 / 255.0, blue: 65.0 / 255.0, alpha: 1.0)
-private let ayuIconRay = UIColor(red: 58.0 / 255.0, green: 49.0 / 255.0, blue: 80.0 / 255.0, alpha: 1.0)
-private let ayuIconLilac = UIColor(red: 196.0 / 255.0, green: 174.0 / 255.0, blue: 1.0, alpha: 1.0)
-private let ayuIconWhite = UIColor(white: 0.96, alpha: 1.0)
+private let ayuIconTop = UIColor(red: 123.0 / 255.0, green: 63.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)
+private let ayuIconBottom = UIColor(red: 1.0, green: 92.0 / 255.0, blue: 122.0 / 255.0, alpha: 1.0)
 
 public func ayuDrawAppIcon(_ rect: CGRect, cornerRadius: CGFloat) {
     guard let context = UIGraphicsGetCurrentContext() else {
@@ -80,23 +69,11 @@ public func ayuDrawAppIcon(_ rect: CGRect, cornerRadius: CGFloat) {
     }
     context.saveGState()
     UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).addClip()
-    ayuIconBackground.setFill()
-    context.fill(rect)
-    let center = CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.5)
-    let reach = rect.width * 1.5
-    ayuIconRay.setFill()
-    let rays: [(CGFloat, CGFloat)] = [(-2.55, -2.25), (-1.95, -1.78), (-1.32, -1.12), (-0.62, -0.4), (0.62, 0.86), (1.38, 1.52), (1.78, 1.98), (2.35, 2.62)]
-    for (from, to) in rays {
-        let path = UIBezierPath()
-        path.move(to: center)
-        path.addLine(to: CGPoint(x: center.x + cos(from) * reach, y: center.y + sin(from) * reach))
-        path.addLine(to: CGPoint(x: center.x + cos(to) * reach, y: center.y + sin(to) * reach))
-        path.close()
-        path.fill()
+    if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [ayuIconTop.cgColor, ayuIconBottom.cgColor] as CFArray, locations: nil) {
+        context.drawLinearGradient(gradient, start: CGPoint(x: rect.minX, y: rect.minY), end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
     }
     context.restoreGState()
-    let inset = rect.width * 0.17
-    ayuPlane(rect.insetBy(dx: inset, dy: inset), foreground: ayuIconWhite, secondary: ayuIconLilac)
+    ayuPlane(rect.insetBy(dx: rect.width * 0.21, dy: rect.height * 0.21), foreground: .white, secondary: UIColor(red: 0.86, green: 0.80, blue: 1.0, alpha: 1.0))
 }
 
 private var ayuOwnerBadgeCache: UIImage?
@@ -107,7 +84,7 @@ public func ayuGramOwnerBadgeImage() -> UIImage {
     }
     let image = UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in
         let paths = ayuMarkPaths(in: CGRect(x: 1.0, y: 2.0, width: 20.0, height: 18.0))
-        let colors = [UIColor(red: 0.49, green: 0.36, blue: 0.98, alpha: 1.0), UIColor(red: 0.49, green: 0.36, blue: 0.98, alpha: 1.0), UIColor(red: 0.62, green: 0.50, blue: 1.0, alpha: 1.0), UIColor(red: 0.72, green: 0.62, blue: 1.0, alpha: 1.0)]
+        let colors = [UIColor(red: 0.66, green: 0.47, blue: 1.0, alpha: 1.0), UIColor(red: 0.49, green: 0.30, blue: 0.96, alpha: 1.0), UIColor(red: 0.49, green: 0.30, blue: 0.96, alpha: 1.0), UIColor(red: 0.72, green: 0.62, blue: 1.0, alpha: 1.0)]
         for (path, color) in zip(paths, colors) {
             color.setFill()
             path.fill()
@@ -153,6 +130,82 @@ private struct AyuBadgeStyle {
     var glow: UIColor?
 }
 
+private let ayuBadgeIconColors: [String: (String, String, String)] = [
+    "AyuClassic": ("7B3FF2", "FF5C7A", "FFFFFF"),
+    "AyuPurple": ("5B2BD9", "B57BFF", "FFFFFF"),
+    "AyuRed": ("C81E3A", "FF6B4A", "FFFFFF"),
+    "AyuWhite": ("FFFFFF", "ECE8F6", "7B3FF2"),
+    "AyuMono": ("1C1C20", "3A3A42", "FF7C95"),
+    "AyuSunset": ("FF512F", "F09819", "FFFFFF"),
+    "AyuNeon": ("0B0B14", "1A1030", "39FFB0"),
+    "AyuGlass": ("9FB8D8", "DCE9F7", "FFFFFF"),
+    "AyuGold": ("A8741A", "F7D774", "FFFFFF"),
+    "AyuWinter": ("4F9BE8", "D6F0FF", "FFFFFF"),
+    "AyuOcean": ("0A3D91", "12B5CB", "FFFFFF"),
+    "AyuSakura": ("F48FB1", "FFD6E4", "A3265A"),
+    "AyuTerminal": ("050805", "0C1A0E", "35E06A"),
+    "AyuFire": ("8E0E00", "FF7A18", "FFFFFF"),
+    "AyuHolo": ("8EC5FC", "E0C3FC", "4A2FA0"),
+    "AyuCarbon": ("17181C", "2E3138", "D9DCE3"),
+    "AyuGhost": ("3B3F5C", "8E95C4", "FFFFFF"),
+    "AyuBlueprint": ("0E3A7B", "1F5BB5", "CFE3FF"),
+    "AyuPixel": ("2B2D7C", "6E44FF", "7CF5FF"),
+    "AyuArrowWhitePurple": ("F3EDFF", "E2D6FF", "7B3FF2"),
+    "AyuArrowWhiteRed": ("FFF1F1", "FFE0DE", "C81E3A"),
+    "AyuArrowSunset": ("7B3FF2", "FF9A3C", "FFFFFF"),
+    "AyuArrowAurora": ("00C9A7", "845EC2", "FFFFFF"),
+    "AyuArrowNeon": ("14001F", "2B0A4A", "FF3DF2"),
+    "AyuArrowChrome": ("8A8F98", "E4E7EC", "22252B"),
+    "AyuArrowGlass": ("B8C6DB", "F5F7FA", "3A4A63"),
+    "AyuArrowHolo": ("FBC2EB", "A6C1EE", "3E2C8A"),
+    "AyuArrowWinter": ("1E3C72", "7FB2F0", "FFFFFF"),
+    "AyuArrowCarbon": ("0F1013", "24262C", "8AB4FF"),
+    "AyuArrowTerminal": ("0A0A0A", "1A1A1A", "FFB000"),
+    "AyuArrowPixel": ("00343B", "00A7A0", "F5FF7C"),
+    "AyuArrowOrange": ("F05A1E", "FFB62E", "FFFFFF"),
+    "AyuArrowAmber": ("E08A00", "FFD54A", "FFFFFF"),
+    "AyuArrowLime": ("5E9E12", "C2E94B", "FFFFFF"),
+    "AyuArrowEmerald": ("0B8F5A", "6FD94E", "FFFFFF"),
+    "AyuArrowTeal": ("00796B", "3FD0BE", "FFFFFF"),
+    "AyuArrowSky": ("1483D6", "7ED0FF", "FFFFFF"),
+    "AyuArrowBlue": ("1F5BE0", "35C3F3", "FFFFFF"),
+    "AyuArrowIndigo": ("2F2FA8", "7A86FF", "FFFFFF"),
+    "AyuArrowMagenta": ("A3149C", "FF6BE0", "FFFFFF"),
+    "AyuArrowPink": ("D62A8C", "FF9AC4", "FFFFFF"),
+    "AyuArrowCrimson": ("8B0F2A", "E8415F", "FFFFFF"),
+    "AyuArrowGraphite": ("3A3D44", "7A7F8A", "FFFFFF"),
+    "AyuArrowBlack": ("000000", "1A1A1D", "FFFFFF"),
+    "SGDefault": ("7B3FF2", "FF5C7A", "FFFFFF"),
+    "SGBlack": ("3A3A3A", "000000", "FFFFFF"),
+    "SGLegacy": ("4596EB", "2F3E9E", "FFFFFF"),
+    "SGInverted": ("FFFFFF", "F2EEFF", "7B3FF2"),
+    "SGWhite": ("FFFFFF", "F4F4F4", "111111"),
+    "SGNight": ("1A1F5C", "070A1F", "FFFFFF"),
+    "SGSky": ("5AB2FF", "1455D9", "FFFFFF"),
+    "SGTitanium": ("5B5F66", "16171A", "FFFFFF"),
+    "SGPro": ("5B2BFF", "FF7A1A", "FFFFFF"),
+    "SGDay": ("FBF7FF", "D9CCFF", "8B5CF6"),
+    "SGGold": ("5A4315", "0D0A04", "E9C46A"),
+    "SGDucky": ("FFE14A", "FFB800", "3B2500"),
+    "SGNeon": ("7A1F5C", "12030F", "FFD9F6"),
+    "SGNeonBlue": ("0FA3D6", "07135E", "FFFFFF"),
+    "SGGlass": ("FF6A3D", "1C0A05", "FFFFFF"),
+    "SGSparkling": ("4A35E8", "0B0733", "FFFFFF"),
+    "SGBeta": ("2FA8FF", "0A5BE0", "FFFFFF"),
+    "BlueIcon": ("2AABEE", "229ED9", "FFFFFF"),
+    "BlueClassicIcon": ("37BBFE", "007DBB", "FFFFFF"),
+    "BlueFilledIcon": ("EAF6FF", "D5ECFF", "1E96F0"),
+    "BlackIcon": ("4B535C", "1B1D20", "FFFFFF"),
+    "BlackClassicIcon": ("34373D", "1C1E22", "FFFFFF"),
+    "BlackFilledIcon": ("26282D", "0B0B0D", "FFFFFF"),
+    "WhiteFilledIcon": ("FFFFFF", "F6F1DE", "D9A300"),
+    "New1": ("FF7A8A", "3A8BFF", "FFFFFF"),
+    "New2": ("3CDB6A", "1289FF", "FFFFFF"),
+    "Premium": ("F05BC8", "6C8CFF", "FFFFFF"),
+    "PremiumBlack": ("1B2A3D", "0B111A", "FFFFFF"),
+    "PremiumTurbo": ("4DD0FF", "7A5CFF", "FFFFFF")
+]
+
 private func ayuBadgeStyle(_ name: String) -> AyuBadgeStyle {
     switch name {
     case "SkyAppBadge":
@@ -170,54 +223,11 @@ private func ayuBadgeStyle(_ name: String) -> AyuBadgeStyle {
     case "SparklingAppBadge":
         return AyuBadgeStyle(colors: [ayuBadgeColor(0.08, 0.08, 0.40), ayuBadgeColor(0.20, 0.18, 0.72), ayuBadgeColor(0.08, 0.08, 0.40)], foreground: ayuBadgeColor(0.56, 0.58, 1), secondary: ayuBadgeColor(0.82, 0.82, 1), text: .white, watermark: 0, dots: [ayuBadgeColor(1, 1, 1, 0.85), ayuBadgeColor(0.75, 0.80, 1, 0.8)], dotRadius: 0.3 ... 0.8, dotCount: 30, glow: ayuBadgeColor(0.55, 0.55, 1, 0.35))
     default:
-        let color: UIColor
-        switch AyuGramIconSettings.selectedName ?? UIApplication.shared.alternateIconName {
-        case "AyuRed": color = ayuBadgeColor(0.91, 0.15, 0.17)
-        case "AyuPurple": color = ayuBadgeColor(0.50, 0.25, 0.96)
-        case "AyuWhite": color = ayuBadgeColor(0.62, 0.42, 0.86)
-        case "AyuMono": color = ayuBadgeColor(0.05, 0.05, 0.06)
-        case "AyuSunset": color = ayuBadgeColor(0.94, 0.36, 0.47)
-        case "AyuNeon": color = ayuBadgeColor(0.04, 0.03, 0.09)
-        case "AyuGlass": color = ayuBadgeColor(0.62, 0.42, 1.00)
-        case "AyuGold": color = ayuBadgeColor(0.55, 0.40, 0.14)
-        case "AyuWinter": color = ayuBadgeColor(0.16, 0.30, 0.58)
-        case "AyuOcean": color = ayuBadgeColor(0.13, 0.55, 0.84)
-        case "AyuSakura": color = ayuBadgeColor(0.93, 0.55, 0.70)
-        case "AyuTerminal": color = ayuBadgeColor(0.02, 0.30, 0.14)
-        case "AyuFire": color = ayuBadgeColor(0.92, 0.30, 0.12)
-        case "AyuHolo": color = ayuBadgeColor(0.70, 0.60, 0.95)
-        case "AyuCarbon": color = ayuBadgeColor(0.14, 0.14, 0.16)
-        case "AyuGhost": color = ayuBadgeColor(0.14, 0.11, 0.22)
-        case "AyuBlueprint": color = ayuBadgeColor(0.08, 0.27, 0.63)
-        case "AyuPixel": color = ayuBadgeColor(0.24, 0.12, 0.47)
-        case "AyuArrowWhitePurple": color = ayuBadgeColor(0.62, 0.42, 1.00)
-        case "AyuArrowWhiteRed": color = ayuBadgeColor(0.90, 0.20, 0.22)
-        case "AyuArrowSunset": color = ayuBadgeColor(0.94, 0.36, 0.47)
-        case "AyuArrowAurora": color = ayuBadgeColor(0.18, 0.20, 0.45)
-        case "AyuArrowNeon": color = ayuBadgeColor(0.04, 0.03, 0.09)
-        case "AyuArrowChrome": color = ayuBadgeColor(0.20, 0.22, 0.27)
-        case "AyuArrowGlass": color = ayuBadgeColor(0.62, 0.42, 1.00)
-        case "AyuArrowHolo": color = ayuBadgeColor(0.70, 0.60, 0.95)
-        case "AyuArrowWinter": color = ayuBadgeColor(0.16, 0.30, 0.58)
-        case "AyuArrowCarbon": color = ayuBadgeColor(0.14, 0.14, 0.16)
-        case "AyuArrowTerminal": color = ayuBadgeColor(0.02, 0.30, 0.14)
-        case "AyuArrowPixel": color = ayuBadgeColor(0.27, 0.14, 0.55)
-        case "AyuArrowOrange": color = ayuBadgeColor(0.96, 0.45, 0.13)
-        case "AyuArrowAmber": color = ayuBadgeColor(0.97, 0.68, 0.13)
-        case "AyuArrowLime": color = ayuBadgeColor(0.45, 0.76, 0.18)
-        case "AyuArrowEmerald": color = ayuBadgeColor(0.10, 0.68, 0.42)
-        case "AyuArrowTeal": color = ayuBadgeColor(0.08, 0.66, 0.67)
-        case "AyuArrowSky": color = ayuBadgeColor(0.22, 0.64, 0.98)
-        case "AyuArrowBlue": color = ayuBadgeColor(0.20, 0.40, 0.95)
-        case "AyuArrowIndigo": color = ayuBadgeColor(0.33, 0.27, 0.90)
-        case "AyuArrowMagenta": color = ayuBadgeColor(0.82, 0.25, 0.80)
-        case "AyuArrowPink": color = ayuBadgeColor(0.98, 0.40, 0.66)
-        case "AyuArrowCrimson": color = ayuBadgeColor(0.73, 0.08, 0.24)
-        case "AyuArrowGraphite": color = ayuBadgeColor(0.20, 0.21, 0.24)
-        case "AyuArrowBlack": color = ayuBadgeColor(0.03, 0.03, 0.04)
-        default: color = ayuBadgeColor(0.19, 0.15, 0.28)
-        }
-        return AyuBadgeStyle(colors: [color, color], foreground: .white, secondary: ayuBadgeColor(0.83, 0.73, 1), text: .white, watermark: 0.2, dots: [], dotRadius: 0 ... 0, dotCount: 0, glow: nil)
+        // The default badge wears the colors of the chosen app icon.
+        let name = AyuGramIconSettings.selectedName ?? UIApplication.shared.alternateIconName ?? ""
+        let (top, bottom, mark) = ayuBadgeIconColors[name] ?? ("7B3FF2", "FF5C7A", "FFFFFF")
+        let foreground = ayuHexColor(mark)
+        return AyuBadgeStyle(colors: [ayuHexColor(top), ayuHexColor(bottom)], foreground: foreground, secondary: ayuHexColor(top), text: foreground, watermark: 0.0, dots: [], dotRadius: 0 ... 0, dotCount: 0, glow: nil)
     }
 }
 
@@ -252,7 +262,10 @@ public func ayuGramAppBadgeImage(style: String, scale: CGFloat) -> UIImage {
         return image
     }
     let style = ayuBadgeStyle(style)
-    let base = CGSize(width: 108, height: 23)
+    let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: style.text]
+    let text = "NEWGRAM" as NSString
+    let textSize = text.size(withAttributes: attributes)
+    let base = CGSize(width: max(108.0, 28.0 + ceil(textSize.width) + 9.0), height: 23)
     let format = UIGraphicsImageRendererFormat.preferred()
     if scale > 0 {
         format.scale = scale
@@ -284,10 +297,7 @@ public func ayuGramAppBadgeImage(style: String, scale: CGFloat) -> UIImage {
             ayuPlane(CGRect(x: -3, y: -10, width: 116, height: 45), foreground: UIColor.black.withAlphaComponent(style.watermark), secondary: UIColor.black.withAlphaComponent(style.watermark * 0.65))
         }
         context.restoreGState()
-        ayuPlane(CGRect(x: 7, y: 3, width: 17, height: 17), foreground: style.foreground, secondary: style.secondary)
-        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: style.text]
-        let text = "AYUGRAM" as NSString
-        let textSize = text.size(withAttributes: attributes)
+        ayuPlane(CGRect(x: 9, y: 4, width: 14, height: 15), foreground: style.foreground, secondary: style.secondary)
         text.draw(at: CGPoint(x: 28, y: (base.height - textSize.height) / 2), withAttributes: attributes)
     }
 }

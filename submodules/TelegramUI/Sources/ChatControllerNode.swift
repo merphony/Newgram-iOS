@@ -1257,10 +1257,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             return MediaItemNodeView(context: context, items: items, audioColorOverride: audioColors, cornerRadius: 4.0, showsControls: false)
         }
         self.textInputPanelNode?.formulaRenderer = chatInputFormulaRenderResult
-        if let data = self.context.currentAppConfiguration.with({ $0 }).data, let value = data["ios_disable_ai_chat"] as? Double, value == 1.0 {
-        } else if let peerId = self.chatPresentationInterfaceState.chatLocation.peerId, peerId.namespace != Namespaces.Peer.SecretChat {
-            self.textInputPanelNode?.isAIEnabled = true
-        }
         self.textInputPanelNode?.textInputAccessoryPanel = textInputAccessoryPanel
         self.textInputPanelNode?.textInputContextPanel = textInputContextPanel
         self.textInputPanelNode?.storedInputLanguage = chatPresentationInterfaceState.interfaceState.inputLanguage
@@ -3125,7 +3121,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         listInsets.bottom += floatingTopicsPanelInsets.top
         
         childContentInsets.top = listInsets.bottom
-        self.ayuUpdateCopilot(layout: layout, top: childContentInsets.top, bottomInset: childContentInsets.bottom)
         if !self.ownsBackgroundNode && !self.historyNode.rotated {
             // A profile's chat tab spans its pane, under the bar and the tab strip: the search results shown as a list
             // start below them, as the history does (the final review's I5).
@@ -4360,61 +4355,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         return result
     }
     
-    private var ayuCopilot: AyuGramCopilotView?
-
-    private func ayuUpdateCopilot(layout: ContainerViewLayout, top: CGFloat, bottomInset: CGFloat) {
-        var target: (EnginePeer.Id, Bool)?
-        if AyuGramSettings.shared.extra.chatCopilot, case .standard(.default) = self.chatPresentationInterfaceState.mode, self.chatPresentationInterfaceState.search == nil, case let .peer(peerId) = self.chatPresentationInterfaceState.chatLocation, peerId != self.context.account.peerId, let peer = self.chatPresentationInterfaceState.renderedPeer?.peer {
-            if let channel = peer as? TelegramChannel {
-                if case .group = channel.info {
-                    target = (peerId, true)
-                }
-            } else if peer is TelegramGroup {
-                target = (peerId, true)
-            } else if let user = peer as? TelegramUser {
-                if user.botInfo == nil {
-                    target = (peerId, false)
-                }
-            } else if peer is TelegramSecretChat {
-                target = (peerId, false)
-            }
-        }
-        guard let (peerId, isGroup) = target else {
-            if let copilot = self.ayuCopilot {
-                self.ayuCopilot = nil
-                copilot.removeFromSuperview()
-            }
-            return
-        }
-        let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-        let locale = presentationData.strings.baseLanguageCode
-        let copilot: AyuGramCopilotView
-        if let current = self.ayuCopilot {
-            copilot = current
-            copilot.update(theme: self.chatPresentationInterfaceState.theme, locale: locale)
-        } else {
-            copilot = AyuGramCopilotView(context: self.context, peerId: peerId, isGroup: isGroup, theme: self.chatPresentationInterfaceState.theme, locale: locale, insert: { [weak self] text in
-                guard let self else {
-                    return
-                }
-                self.requestUpdateChatInterfaceState(.animated(duration: 0.3, curve: .spring), true, { state in
-                    return state.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString(string: text)))
-                })
-                self.ensureInputViewFocused()
-            })
-            self.ayuCopilot = copilot
-            self.view.addSubview(copilot)
-        }
-        if copilot.superview === self.view {
-            self.view.bringSubviewToFront(copilot)
-        }
-        copilot.frame = CGRect(origin: CGPoint(), size: layout.size)
-        let size: CGFloat = 40.0
-        let anchor = CGPoint(x: layout.size.width - layout.safeInsets.right - 10.0, y: top + 6.0)
-        let maxHeight = max(160.0, layout.size.height - bottomInset - anchor.y - 10.0)
-        copilot.layout(anchor: anchor, buttonSize: size, maxWidth: layout.size.width - layout.safeInsets.left - layout.safeInsets.right - 20.0, maxHeight: maxHeight)
-    }
-
     func updateChatPresentationInterfaceState(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, transition: ContainedViewLayoutTransition, interactive: Bool, forceLayout: Bool, completion: @escaping (ContainedViewLayoutTransition) -> Void) {
         self.selectedMessages = chatPresentationInterfaceState.interfaceState.selectionState?.selectedIds
         
@@ -5824,24 +5764,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
         let ayuOutgoingText = effectivePresentationInterfaceState.interfaceState.effectiveInputState.inputText.string
         AyuGramEffectsView.shared?.celebrateIfNeeded(text: ayuOutgoingText)
-        if effectivePresentationInterfaceState.interfaceState.editMessage == nil,
-           effectivePresentationInterfaceState.interfaceState.postSuggestionState == nil,
-           effectivePresentationInterfaceState.interfaceState.forwardMessageIds == nil,
-           scheduleTime == nil,
-           case .standard = effectivePresentationInterfaceState.mode,
-           effectivePresentationInterfaceState.subject == nil,
-           let peerId = self.chatLocation.peerId {
-            let replyId = effectivePresentationInterfaceState.interfaceState.replyMessageSubject?.messageId
-            if ayuGramHandleAIChatCommand(context: self.context, peerId: peerId, threadId: self.chatLocation.threadId, replyTo: replyId, text: ayuOutgoingText) {
-                textInputPanelNode.text = ""
-                self.requestUpdateChatInterfaceState(.immediate, false, { state in
-                    return state.withUpdatedReplyMessageSubject(nil).withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString(string: "")))
-                })
-                completion()
-                return
-            }
-        }
-        
         if let _ = effectivePresentationInterfaceState.interfaceState.editMessage, effectivePresentationInterfaceState.interfaceState.postSuggestionState == nil {
             self.interfaceInteraction?.editMessage()
         } else {

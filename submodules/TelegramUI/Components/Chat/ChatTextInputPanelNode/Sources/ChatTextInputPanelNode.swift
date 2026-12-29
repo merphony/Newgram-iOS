@@ -417,9 +417,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     // MARK: Swiftgram
     private var sendWithReturnKey: Bool
     private var sendWithReturnKeyDisposable: Disposable?
-    private var ayuAIStreamObserver: NSObjectProtocol?
-    private let ayuStopButton = UIButton(type: .custom)
-    private let ayuStopSquare = UIView()
 //    private var toolbarHostingController: UIViewController? //Any? //  UIHostingController<ChatToolbarView>?
     private var toolbarNode: ASDisplayNode?
     
@@ -1297,19 +1294,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         if let viewForOverlayContent = self.viewForOverlayContent {
             viewForOverlayContent.addSubnode(self.viewOnceButton)
         }
-        self.ayuStopButton.layer.cornerRadius = 14.0
-        self.ayuStopButton.clipsToBounds = true
-        self.ayuStopButton.isHidden = true
-        self.ayuStopButton.alpha = 0.0
-        self.ayuStopSquare.isUserInteractionEnabled = false
-        self.ayuStopSquare.backgroundColor = .white
-        self.ayuStopSquare.layer.cornerRadius = 2.5
-        self.ayuStopSquare.frame = CGRect(x: 9.0, y: 9.0, width: 10.0, height: 10.0)
-        self.ayuStopButton.addSubview(self.ayuStopSquare)
-        self.ayuStopButton.addTarget(self, action: #selector(self.ayuStopButtonPressed), for: .touchUpInside)
-        self.ayuAIStreamObserver = NotificationCenter.default.addObserver(forName: AyuGramAIStreamRegistry.didChangeNotification, object: nil, queue: .main, using: { [weak self] _ in
-            self?.ayuUpdateStopButton(animated: true)
-        })
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1319,9 +1303,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     deinit {
         self.statusDisposable.dispose()
         self.sendWithReturnKeyDisposable?.dispose()
-        if let ayuAIStreamObserver = self.ayuAIStreamObserver {
-            NotificationCenter.default.removeObserver(ayuAIStreamObserver)
-        }
         self.agentSettingsDisposable.dispose()
         self.agentModelsDisposable.dispose()
         self.agentSetModelDisposable.dispose()
@@ -4007,17 +3988,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 break
             }
         }
-        
-        let ayuStopSize = CGSize(width: 28.0, height: 28.0)
-        let ayuStopFrame = CGRect(origin: CGPoint(x: nextButtonTopRight.x - ayuStopSize.width - 4.0, y: nextButtonTopRight.y + floor((minimalInputHeight - ayuStopSize.height) / 2.0)), size: ayuStopSize)
-        if self.ayuStopButton.superview == nil {
-            self.textInputContainerBackgroundView.contentView.addSubview(self.ayuStopButton)
-            self.ayuStopButton.frame = ayuStopFrame
-        } else {
-            transition.updateFrame(layer: self.ayuStopButton.layer, frame: ayuStopFrame)
-        }
-        self.ayuStopButton.backgroundColor = interfaceState.theme.chat.inputPanel.panelControlAccentColor
-        self.ayuUpdateStopButton(animated: false)
         
         self.currentTextInputBackgroundWidthOffset = textInputBackgroundWidthOffset
         
@@ -7410,40 +7380,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.toggleExpandMediaInput?()
     }
 
-    private func ayuUpdateStopButton(animated: Bool) {
-        let streaming = self.presentationInterfaceState?.chatLocation.peerId.map { AyuGramAIStreamRegistry.shared.isStreaming(peerId: $0.toInt64()) } ?? false
-        let targetAlpha: CGFloat = streaming ? 1.0 : 0.0
-        if streaming {
-            self.ayuStopButton.isHidden = false
-        }
-        if self.ayuStopButton.alpha == targetAlpha {
-            self.ayuStopButton.isHidden = !streaming
-            return
-        }
-        if animated {
-            UIView.animate(withDuration: 0.2, animations: {
-                self.ayuStopButton.alpha = targetAlpha
-            }, completion: { _ in
-                if self.ayuStopButton.alpha == 0.0 {
-                    self.ayuStopButton.isHidden = true
-                }
-            })
-        } else {
-            self.ayuStopButton.alpha = targetAlpha
-            self.ayuStopButton.isHidden = !streaming
-        }
-    }
-
-    @objc private func ayuStopButtonPressed() {
-        if let peerId = self.presentationInterfaceState?.chatLocation.peerId {
-            let _ = AyuGramAIStreamRegistry.shared.cancel(peerId: peerId.toInt64())
-        }
-    }
-
     @objc private func stopButtonPressed() {
-        if let peerId = self.presentationInterfaceState?.chatLocation.peerId, AyuGramAIStreamRegistry.shared.cancel(peerId: peerId.toInt64()) {
-            return
-        }
         self.interfaceInteraction?.stopIncomingStreamingMessage()
     }
     

@@ -5,11 +5,8 @@ from pathlib import Path
 
 suite = Path(__file__).resolve().parent
 root = suite.parents[1]
-settings = root / "Swiftgram" / "SGSettingsUI" / "Sources"
 links = (root / "Swiftgram/SGSimpleSettings/Sources/AyuGramLinkSafety.swift").read_text()
-assistant = (settings / "AyuGramAssistant.swift").read_text()
 server = (root / "Swiftgram/SGSimpleSettings/Sources/AyuGramServer.swift").read_text()
-screen = (settings / "AyuGramSettingsScreen.swift").read_text()
 
 # Newgram ships without a relay: a `.invalid` address keeps the server off. The switch itself is
 # tested with an address that turns it on, as it works once Newgram has a relay of its own.
@@ -30,9 +27,6 @@ source = "\n".join([
     "    public static var isVulnerableSystem = true",
     section(links, "    public static func normalizedHost(", "    public static var noticeShown:"),
     "}",
-    section(assistant, "private let ayuGramAssistantKeyService", "private struct AyuGramAssistantMessage"),
-    section(assistant, "func ayuGramAssistantClean(", "var ayuGramLastServedModel"),
-    section(screen, "private func ayuOpenKeyEditor(", "private func ayuScreenOpenLink("),
     (suite / "Consent.swift").read_text(),
 ]).replace("UserDefaults.standard", "testDefaults")
 

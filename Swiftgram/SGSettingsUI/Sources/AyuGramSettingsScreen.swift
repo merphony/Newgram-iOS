@@ -17,11 +17,11 @@ import AyuSpotify
 import AyuGramEffects
 
 private enum AyuScreenSection: Int32 {
-    case hero, ghost, hide, behavior, content, chats, sending, history, transfer, video, readAll, client, power, powerRules, update, security, support, assistant, donate, pages, other, search, outgoing, playback, messageStyle
+    case hero, ghost, hide, behavior, content, chats, sending, history, transfer, video, readAll, client, power, powerRules, update, security, support, donate, pages, other, search, outgoing, playback, messageStyle
 }
 
 private enum AyuScreenPage: Equatable {
-    case main, privacy, chats, ai, client, security, support, power
+    case main, privacy, chats, client, security, support, power
 
     var sections: [AyuScreenSection] {
         switch self {
@@ -34,8 +34,6 @@ private enum AyuScreenPage: Equatable {
             return [.ghost, .hide, .behavior, .content, .outgoing]
         case .chats:
             return [.chats, .playback, .sending, .history, .transfer, .video, .readAll]
-        case .ai:
-            return [.assistant]
         case .client:
             return AyuGramLegacySettingsLayout.isEnabled ? [.client, .messageStyle, .power, .powerRules] : [.client, .messageStyle]
         case .power:
@@ -55,8 +53,6 @@ private enum AyuScreenPage: Equatable {
             return "Ayu.Page.Privacy"
         case .chats:
             return "Ayu.Page.Chats"
-        case .ai:
-            return "Ayu.AISection"
         case .client:
             return "Ayu.ClientSection"
         case .security:
@@ -68,7 +64,7 @@ private enum AyuScreenPage: Equatable {
         }
     }
 
-    static let subpages: [AyuScreenPage] = [.privacy, .chats, .ai, .client, .security, .support]
+    static let subpages: [AyuScreenPage] = [.privacy, .chats, .client, .security, .support]
 }
 
 private enum AyuScreenToggle: Equatable {
@@ -78,12 +74,12 @@ private enum AyuScreenToggle: Equatable {
     case history, premium
     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmRead, linkedPostMedia, localEdit
     case stripMediaMetadata, randomFileNames, cleanTrackingLinks, blurAppSwitcher, hidePhoneWhileRecording, noVoiceAutoplay, rememberPlaybackSpeed, playerKeepScreenOn, disableHaptics, accentPerAccount, hidePaidReactionGlow, translateInputButton
-    case anonymousStats, assistantBubble, disableLiquidGlass, androidInterface, virtualKeyboard, chatCopilot, styleLearning, aiChatCommand, aiSignature
-    case server, checkLinks, scriptGuard, sessionGuard, cap60, aiServerHelp, legacyLayout, profileV2, chatListV2, legacyPlayer, lyricsRomanization, appleMusic, musicLinkCards, musicIsland, thermalAdaptive, backgroundPause, heatGuard, powerAll, lowPowerAsHeat
+    case anonymousStats, disableLiquidGlass, androidInterface, virtualKeyboard
+    case server, checkLinks, scriptGuard, sessionGuard, cap60, legacyLayout, profileV2, chatListV2, legacyPlayer, lyricsRomanization, appleMusic, musicLinkCards, musicIsland, thermalAdaptive, backgroundPause, heatGuard, powerAll, lowPowerAsHeat
 }
 
 private enum AyuScreenLink: Equatable {
-    case history, appearance, effects, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, assistant, aiProvider, aiKey, aiModel, donate, aiLanguage, aiPersona, aiStyle, aiChatPrefix, aiTypingSpeed, plugins, supporter, video, profileExtras, deepLinks, hiddenChats, exportSettings, importSettings, ghostExceptions, sendingSettings, swiftgram, swiftgramPro, panels, readAllMessages, chatListLook, fakeLocation, floatingWindow, notificationRules, openById, voiceEffects
+    case history, appearance, effects, update, checkUpdates, channel, developer, importChat, silentSending, sessionLog, buildInfo, reportScam, searchEngine, donate, plugins, supporter, video, profileExtras, deepLinks, hiddenChats, exportSettings, importSettings, ghostExceptions, sendingSettings, swiftgram, swiftgramPro, panels, readAllMessages, chatListLook, fakeLocation, floatingWindow, notificationRules, openById, voiceEffects
     case page(AyuScreenPage)
     case profileDesigner
     case spotify
@@ -345,7 +341,6 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     let pageItems: [(AyuScreenPage, String, AyuScreenTint, String)] = [
         (.privacy, "eye.slash.fill", .purple, ghost ? s("Ayu.HeroGhostOn") : (hiddenCount > 0 ? "\(hiddenCount)/\(hidden.count)" : "")),
         (.chats, "bubble.left.and.bubble.right.fill", .blue, ""),
-        (.ai, "sparkles", .pink, ""),
         (.client, "paintbrush.fill", .orange, ""),
         (.security, "lock.shield.fill", .green, ""),
         (.support, "questionmark.circle.fill", .gray, "")
@@ -355,8 +350,8 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     }
 
     entries.append(.header(id: 80, section: .other, text: s("Ayu.OtherSettings")))
-    entries.append(.link(id: 81, section: .other, link: .swiftgram, symbol: "swift", tint: .orange, title: "Swiftgram", label: ""))
-    entries.append(.link(id: 82, section: .other, link: .swiftgramPro, symbol: "star.fill", tint: .orange, title: "Swiftgram Pro", label: ""))
+    entries.append(.link(id: 81, section: .other, link: .swiftgram, symbol: "plus.circle.fill", tint: .orange, title: "Newgram+", label: ""))
+    entries.append(.link(id: 82, section: .other, link: .swiftgramPro, symbol: "star.fill", tint: .orange, title: "Newgram Pro", label: ""))
 
     entries.append(.header(id: 100, section: .ghost, text: s("Ayu.Ghost")))
     entries.append(.toggle(id: 110, section: .ghost, key: .ghost, symbol: "eye.slash.fill", tint: .purple, title: s("Ayu.Ghost"), subtitle: s("Ayu.GhostSubtitle"), value: ghost, enabled: true))
@@ -413,6 +408,7 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     entries.append(.link(id: 4385, section: .chats, link: .floatingWindow, symbol: "pip.fill", tint: .blue, title: s("Ayu.Floating.Title"), label: s(AyuGramFloatingCorner.current.titleKey)))
     let notifyRules = AyuGramNotificationRules.current
     entries.append(.link(id: 4386, section: .chats, link: .notificationRules, symbol: "bell.badge.fill", tint: .red, title: s("Ayu.NotifyRules.Title"), label: notifyRules.quietHours || notifyRules.keywordFilter || notifyRules.alertsEnabled ? s("Ayu.NotifyRules.On") : ""))
+    entries.append(.link(id: 4389, section: .chats, link: .searchEngine, symbol: "magnifyingglass", tint: .blue, title: s("Ayu.SearchEngine"), label: AyuGramSearchEngine.current.title))
     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
 
     entries.append(.header(id: 4391, section: .playback, text: s("Ayu.Playback.Section")))
@@ -420,28 +416,6 @@ private func ayuScreenAllEntries(data: PresentationData, privacy: AyuGramPrivacy
     entries.append(.toggle(id: 4393, section: .playback, key: .rememberPlaybackSpeed, symbol: "gauge.with.dots.needle.67percent", tint: .blue, title: s("Ayu.RememberSpeed"), subtitle: s("Ayu.RememberSpeedInfo"), value: extra.rememberPlaybackSpeed, enabled: true))
     entries.append(.toggle(id: 4394, section: .playback, key: .playerKeepScreenOn, symbol: "sun.max.fill", tint: .orange, title: s("Ayu.PlayerScreenOn"), subtitle: s("Ayu.PlayerScreenOnInfo"), value: extra.playerKeepScreenOn, enabled: true))
     entries.append(.footer(id: 4395, section: .playback, text: s("Ayu.LocalOnly")))
-
-    let ai = AyuGramAssistantConfig.current
-    entries.append(.header(id: 440, section: .assistant, text: s("Ayu.AISection")))
-    entries.append(.link(id: 441, section: .assistant, link: .searchEngine, symbol: "magnifyingglass", tint: .blue, title: s("Ayu.SearchEngine"), label: AyuGramSearchEngine.current.title))
-    entries.append(.link(id: 442, section: .assistant, link: .assistant, symbol: "sparkles", tint: .purple, title: s("Ayu.Assistant"), label: ""))
-    entries.append(.toggle(id: 447, section: .assistant, key: .assistantBubble, symbol: "bubble.left.and.bubble.right.fill", tint: .pink, title: s("Ayu.AIBubble"), subtitle: nil, value: extra.assistantBubble, enabled: true))
-    entries.append(.toggle(id: 449, section: .assistant, key: .chatCopilot, symbol: "cloud.fill", tint: .blue, title: s("Ayu.CopilotToggle"), subtitle: nil, value: extra.chatCopilot, enabled: true))
-    entries.append(.link(id: 443, section: .assistant, link: .aiProvider, symbol: "server.rack", tint: .teal, title: s("Ayu.AIProvider"), label: ai.provider.title))
-    entries.append(.link(id: 444, section: .assistant, link: .aiKey, symbol: "key.fill", tint: .orange, title: s("Ayu.AIKey"), label: ai.key.isEmpty ? s("Ayu.AIKeyNone") : "••••"))
-    entries.append(.link(id: 445, section: .assistant, link: .aiModel, symbol: "cpu", tint: .indigo, title: s("Ayu.AIModel"), label: ai.model))
-    entries.append(.link(id: 446, section: .assistant, link: .aiLanguage, symbol: "globe", tint: .green, title: s("Ayu.AILanguage"), label: AyuGramAssistantPreferences.language.isEmpty ? s("Ayu.AILanguageAuto") : AyuGramAssistantPreferences.language))
-    entries.append(.link(id: 450, section: .assistant, link: .aiPersona, symbol: "person.fill", tint: .purple, title: s("Ayu.AIPersona"), label: AyuGramAssistantPreferences.persona.isEmpty ? "" : "✓"))
-    entries.append(.toggle(id: 451, section: .assistant, key: .styleLearning, symbol: "text.bubble.fill", tint: .orange, title: s("Ayu.AIStyleLearn"), subtitle: s("Ayu.AIStyleLearnInfo"), value: AyuGramStyleLearning.enabled, enabled: true))
-    entries.append(.link(id: 452, section: .assistant, link: .aiStyle, symbol: "signature", tint: .pink, title: s("Ayu.AIStyle"), label: AyuGramStyleLearning.notes.isEmpty ? "\(AyuGramStyleLearning.samples.count)" : "✓"))
-    entries.append(.toggle(id: 453, section: .assistant, key: .aiChatCommand, symbol: "terminal.fill", tint: .purple, title: s("Ayu.AIChatCommand"), subtitle: s("Ayu.AIChatCommandInfo"), value: AyuGramAIStreamSettings.chatCommandEnabled, enabled: true))
-    entries.append(.link(id: 454, section: .assistant, link: .aiChatPrefix, symbol: "command", tint: .indigo, title: s("Ayu.AIChatPrefix"), label: AyuGramAIStreamSettings.chatCommandPrefix))
-    entries.append(.toggle(id: 455, section: .assistant, key: .aiSignature, symbol: "sparkles", tint: .teal, title: s("Ayu.AISignature"), subtitle: "✨ AyuGram AI", value: AyuGramAIStreamSettings.signatureEnabled, enabled: true))
-    let speedKeys = ["Ayu.AITypingSpeedFast", "Ayu.AITypingSpeedNormal", "Ayu.AITypingSpeedSlow"]
-    let speedLabel = s(speedKeys[Int(AyuGramAIStreamSettings.typingSpeed)])
-    entries.append(.link(id: 456, section: .assistant, link: .aiTypingSpeed, symbol: "gauge.medium", tint: .blue, title: s("Ayu.AITypingSpeed"), label: speedLabel))
-    entries.append(.toggle(id: 4479, section: .assistant, key: .aiServerHelp, symbol: "server.rack", tint: .gray, title: s("Ayu.AIServerHelp"), subtitle: s("Ayu.AIServerHelpInfo"), value: AyuGramAssistantPreferences.serverHelp, enabled: AyuGramServer.isEnabled))
-    entries.append(.footer(id: 448, section: .assistant, text: s("Ayu.AIFooter")))
 
     entries.append(.link(id: 490, section: .sending, link: .sendingSettings, symbol: "paperplane.fill", tint: .blue, title: s("Ayu.Sending.Title"), label: ""))
     entries.append(.footer(id: 491, section: .sending, text: s("Ayu.Sending.LinkInfo")))
@@ -646,12 +620,6 @@ private func ayuScreenApplyToggle(context: AccountContext, key: AyuScreenToggle,
         NotificationCenter.default.post(name: AyuGramSettings.didChange, object: nil)
     case .scriptGuard: AyuGramLinkSafety.scriptGuard = value
     case .sessionGuard: AyuGramLinkSafety.sessionGuard = value
-    case .assistantBubble: settings.updateExtra { $0.assistantBubble = value }
-    case .chatCopilot: settings.updateExtra { $0.chatCopilot = value }
-    case .styleLearning: AyuGramStyleLearning.enabled = value
-    case .aiChatCommand: AyuGramAIStreamSettings.chatCommandEnabled = value
-    case .aiSignature: AyuGramAIStreamSettings.signatureEnabled = value
-    case .aiServerHelp: AyuGramAssistantPreferences.serverHelp = value
     case .legacyLayout:
         AyuGramLegacySettingsLayout.isEnabledOnNextLaunch = value
         NotificationCenter.default.post(name: AyuGramSettings.didChange, object: nil)
@@ -779,59 +747,6 @@ func ayuGramHiddenChatsMenu(context: AccountContext, push: @escaping (ViewContro
     }
     actions.append(TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}))
     present(textAlertController(context: context, title: i18n("Ayu.Hidden.Title", locale), text: i18n("Ayu.Hidden.Info", locale), actions: actions, actionLayout: .vertical))
-}
-
-private func ayuOpenKeyEditor(context: AccountContext, gemini: Bool, present: @escaping (ViewController) -> Void) {
-    let current = AyuGramAssistantConfig.providerIndex
-    let providers = AyuGramAssistantProvider.all
-    guard let index = gemini ? providers.firstIndex(where: { $0.id == "gemini" }) : Optional(current), providers.indices.contains(index) else { return }
-    let provider = providers[index]
-    let data = context.sharedContext.currentPresentationData.with { $0 }
-    let locale = data.strings.baseLanguageCode
-    let hasKey = AyuGramAssistantConfig.hasKey(for: provider)
-    let switching = gemini && index != current
-    let title = i18n("Ayu.AIKey", locale) + " · " + provider.title
-    let message = hasKey ? i18n("Ayu.AIKeyStored", locale) : (gemini ? i18n("Ayu.DeepLink.GeminiKeyInfo", locale) : nil)
-    let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-    alert.addTextField { field in
-        field.isSecureTextEntry = true
-        field.autocorrectionType = .no
-        field.autocapitalizationType = .none
-        field.spellCheckingType = .no
-        field.smartDashesType = .no
-        field.smartQuotesType = .no
-        field.placeholder = provider.keyHint
-    }
-    let showFailure = {
-        present(textAlertController(context: context, title: nil, text: i18n("Ayu.AIKeyFailed", locale), actions: [
-            TextAlertAction(type: .defaultAction, title: data.strings.Common_OK, action: {})
-        ]))
-    }
-    alert.addAction(UIAlertAction(title: switching ? i18n("Ayu.AIKeySaveSwitch", locale) : data.strings.Common_Save, style: .default, handler: { [weak alert] _ in
-        guard let input = alert?.textFields?.first?.text, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        guard AyuGramAssistantConfig.setKey(input, for: provider) else { return showFailure() }
-        if switching {
-            AyuGramAssistantConfig.providerIndex = index
-        }
-    }))
-    if hasKey && switching {
-        alert.addAction(UIAlertAction(title: i18n("Ayu.AIKeySwitch", locale), style: .default, handler: { _ in
-            guard AyuGramAssistantConfig.hasKey(for: provider) else { return showFailure() }
-            AyuGramAssistantConfig.providerIndex = index
-        }))
-    }
-    if hasKey {
-        alert.addAction(UIAlertAction(title: i18n("Ayu.AIKeyDelete", locale), style: .destructive, handler: { _ in
-            if !AyuGramAssistantConfig.removeKey(for: provider) { showFailure() }
-        }))
-    }
-    if gemini && !hasKey {
-        alert.addAction(UIAlertAction(title: i18n("Ayu.DeepLink.GeminiGet", locale), style: .default, handler: { _ in
-            ayuGramOpenLink(context: context, url: "https://aistudio.google.com/apikey")
-        }))
-    }
-    alert.addAction(UIAlertAction(title: data.strings.Common_Cancel, style: .cancel))
-    context.sharedContext.mainWindow?.presentNative(alert)
 }
 
 private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, push: @escaping (ViewController) -> Void, present: @escaping (ViewController) -> Void) {
@@ -994,77 +909,6 @@ private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, pus
             ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
         ])
         present(sheet)
-    case .assistant:
-        push(ayuGramAssistantController(context: context))
-    case .aiProvider:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        let sheet = ActionSheetController(presentationData: data)
-        let current = AyuGramAssistantConfig.providerIndex
-        var items: [ActionSheetItem] = []
-        for (index, provider) in AyuGramAssistantProvider.all.enumerated() {
-            items.append(ActionSheetButtonItem(title: (index == current ? "✓ " : "") + provider.title, color: .accent, action: { [weak sheet] in
-                sheet?.dismissAnimated()
-                let choose = {
-                    AyuGramAssistantConfig.providerIndex = index
-                    if provider.needsKey && !AyuGramAssistantConfig.hasKey(for: provider) {
-                        ayuOpenKeyEditor(context: context, gemini: false, present: present)
-                    }
-                }
-                if provider.id == "ayugram" {
-                    ayuGramWithServer(context: context, present: present, choose)
-                } else {
-                    choose()
-                }
-            }))
-        }
-        sheet.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-        ])
-        present(sheet)
-    case .aiKey:
-        ayuOpenKeyEditor(context: context, gemini: false, present: present)
-    case .aiLanguage:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        present(promptController(context: context, text: i18n("Ayu.AILanguageInfo", data.strings.baseLanguageCode), value: AyuGramAssistantPreferences.language, placeholder: "English", characterLimit: 40, apply: { value in
-            if let value {
-                AyuGramAssistantPreferences.language = value
-            }
-        }))
-    case .aiStyle:
-        push(ayuGramWritingStyleController(context: context))
-    case .aiPersona:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        present(promptController(context: context, text: i18n("Ayu.AIPersonaInfo", data.strings.baseLanguageCode), value: AyuGramAssistantPreferences.persona, placeholder: i18n("Ayu.AIPersonaHint", data.strings.baseLanguageCode), characterLimit: 600, apply: { value in
-            if let value {
-                AyuGramAssistantPreferences.persona = value
-            }
-        }))
-    case .aiChatPrefix:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        present(promptController(context: context, text: i18n("Ayu.AIChatPrefixInfo", data.strings.baseLanguageCode), value: AyuGramAIStreamSettings.chatCommandPrefix, placeholder: ".ai", characterLimit: 16, apply: { value in
-            if let value {
-                AyuGramAIStreamSettings.chatCommandPrefix = value
-            }
-        }))
-    case .aiTypingSpeed:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        let locale = data.strings.baseLanguageCode
-        let sheet = ActionSheetController(presentationData: data)
-        let current = AyuGramAIStreamSettings.typingSpeed
-        var items: [ActionSheetItem] = []
-        for (index, key) in ["Ayu.AITypingSpeedFast", "Ayu.AITypingSpeedNormal", "Ayu.AITypingSpeedSlow"].enumerated() {
-            let value = Int32(index)
-            items.append(ActionSheetButtonItem(title: (value == current ? "✓ " : "") + i18n(key, locale), color: .accent, action: { [weak sheet] in
-                sheet?.dismissAnimated()
-                AyuGramAIStreamSettings.typingSpeed = value
-            }))
-        }
-        sheet.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: data.strings.Common_Cancel, color: .accent, action: { [weak sheet] in sheet?.dismissAnimated() })])
-        ])
-        present(sheet)
     case .supporter:
         ayuGramWithServer(context: context, present: present) {
             push(ayuGramSupporterController(context: context))
@@ -1084,14 +928,6 @@ private func ayuScreenOpenLink(context: AccountContext, link: AyuScreenLink, pus
                 })
             })
         ]))
-    case .aiModel:
-        let data = context.sharedContext.currentPresentationData.with { $0 }
-        let config = AyuGramAssistantConfig.current
-        present(promptController(context: context, text: i18n("Ayu.AIModel", data.strings.baseLanguageCode) + " · " + config.provider.title, value: config.model, placeholder: config.provider.model, characterLimit: 200, apply: { value in
-            if let value {
-                AyuGramAssistantConfig.setModel(value.trimmingCharacters(in: .whitespacesAndNewlines))
-            }
-        }))
     case .silentSending:
         let data = context.sharedContext.currentPresentationData.with { $0 }
         let locale = data.strings.baseLanguageCode
@@ -1254,7 +1090,6 @@ private func ayuGramSettingsScreen(context: AccountContext, page: AyuScreenPage)
 
 private enum AyuDeepTarget {
     case main
-    case geminiKey
     case effects
     case link(AyuScreenLink)
     case deletedChats
@@ -1277,15 +1112,7 @@ private let ayuDeepTargets: [(String, AyuDeepTarget, String, Bool)] = [
     ("plugins", .link(.plugins), "Ayu.Plugins.Title", false),
     ("marketplace", .market, "Ayu.Market.Title", false),
     ("submitplugin", .submitPlugin, "Ayu.Market.Form.Title", false),
-    ("assistant", .link(.assistant), "Ayu.Assistant", false),
     ("searchengine", .link(.searchEngine), "Ayu.SearchEngine", false),
-    ("aiprovider", .link(.aiProvider), "Ayu.AIProvider", false),
-    ("aikey", .link(.aiKey), "Ayu.AIKey", false),
-    ("geminikey", .geminiKey, "Ayu.DeepLink.GeminiKey", false),
-    ("aimodel", .link(.aiModel), "Ayu.AIModel", false),
-    ("ailanguage", .link(.aiLanguage), "Ayu.AILanguage", false),
-    ("aipersona", .link(.aiPersona), "Ayu.AIPersona", false),
-    ("aistyle", .link(.aiStyle), "Ayu.AIStyle", false),
     ("silentsending", .link(.silentSending), "Ayu.SilentSending", false),
     ("importchat", .link(.importChat), "Ayu.ImportChat", false),
     ("video", .link(.video), "Ayu.Video.Title", false),
@@ -1306,24 +1133,23 @@ private let ayuDeepTargets: [(String, AyuDeepTarget, String, Bool)] = [
     ("importsettings", .link(.importSettings), "Ayu.Settings.Import", false),
     ("checkupdates", .link(.checkUpdates), "Ayu.CheckUpdates", false),
     ("donate", .link(.donate), "Ayu.Donate", false),
-    ("swiftgram", .swiftgram, "Swiftgram", false),
+    ("swiftgram", .swiftgram, "Newgram+", false),
     ("links", .links, "Ayu.DeepLink.Title", false)
 ]
 
 private let ayuDeepAliases: [String: String] = [
     "ayugram": "settings", "main": "settings", "appearance": "appearancesettings", "messagehistory": "history",
-    "market": "marketplace", "profile": "profileextras", "ai": "assistant", "aisettings": "aiprovider", "settingsai": "aiprovider", "ghostmode": "ghost", "updates": "checkupdates",
+    "market": "marketplace", "profile": "profileextras", "ghostmode": "ghost", "updates": "checkupdates",
     "log": "sessionlog", "build": "buildinfo", "import": "importchat", "badge": "supporter",
     "videosettings": "video", "sgsettings": "swiftgram",
-    "apikey": "aikey", "key": "aikey", "aiapikey": "aikey", "token": "aikey", "groqkey": "aikey", "gemini": "geminikey", "geminiapikey": "geminikey",
-    "provider": "aiprovider", "model": "aimodel", "language": "ailanguage", "persona": "aipersona", "style": "aistyle", "search": "searchengine",
-    "plugin": "plugins", "marketplaces": "marketplace", "store": "marketplace", "submit": "submitplugin", "assistantsettings": "assistant",
+    "search": "searchengine",
+    "plugin": "plugins", "marketplaces": "marketplace", "store": "marketplace", "submit": "submitplugin",
     "deleted": "deletedchats", "effect": "effects", "profileextra": "profileextras", "support": "developer", "fakegeo": "fakelocation", "geo": "fakelocation",
     "notificationrules": "notifyrules", "quiethours": "notifyrules", "keywordfilter": "notifyrules", "deletedalerts": "notifyrules"
 ]
 
 private let ayuDeepSettingsAliases: [String: String] = [
-    "ai": "aiprovider", "assistant": "aiprovider", "aisettings": "aiprovider", "privacy": "ghost", "ghostmode": "ghost"
+    "privacy": "ghost", "ghostmode": "ghost"
 ]
 
 private let ayuDeepToggles: [(String, AyuScreenToggle, String, Bool)] = [
@@ -1364,9 +1190,6 @@ private let ayuDeepToggles: [(String, AyuScreenToggle, String, Bool)] = [
     ("accentperaccount", .accentPerAccount, "Ayu.AccentPerAccount", false),
     ("hidepaidglow", .hidePaidReactionGlow, "Ayu.HidePaidGlow", false),
     ("translatebutton", .translateInputButton, "Ayu.TranslateButton", false),
-    ("assistantbubble", .assistantBubble, "Ayu.AIBubble", false),
-    ("copilot", .chatCopilot, "Ayu.CopilotToggle", false),
-    ("stylelearning", .styleLearning, "Ayu.AIStyleLearn", false),
     ("localpremium", .premium, "Ayu.LocalPremium", false),
     ("anonymousstats", .anonymousStats, "Ayu.AnonymousStats", false),
     ("cap60", .cap60, "Ayu.Power.Cap60", false),
@@ -1513,8 +1336,6 @@ public func ayuGramHandleDeepLink(context: AccountContext, url: URL, navigationC
         } else {
             ayuScreenOpenLink(context: context, link: link, push: push, present: present)
         }
-    case .geminiKey:
-        ayuOpenKeyEditor(context: context, gemini: true, present: present)
     case .effects:
         if let controller = ayuGramEffectsEntryController(context: context) {
             push(controller)

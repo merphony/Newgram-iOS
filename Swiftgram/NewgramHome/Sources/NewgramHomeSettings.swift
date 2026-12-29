@@ -105,22 +105,22 @@ struct NewgramHomeStrings {
 
     var recommendations: [NewgramRecommendation] {
         return [
-            NewgramRecommendation(symbol: "bookmark.fill", title: self.pick("Избранное", "Saved Messages"), text: self.pick("Заметки и файлы для себя", "Notes and files for yourself"), action: .savedMessages),
-            NewgramRecommendation(symbol: "eye.slash.fill", title: self.pick("Режим призрака", "Ghost mode"), text: self.pick("Скрыть чтение, онлайн и набор текста", "Hide reads, online status and typing"), action: .link("ayugram://settings/ghost")),
-            NewgramRecommendation(symbol: "puzzlepiece.extension.fill", title: self.pick("Плагины", "Plugins"), text: self.pick("Добавить клиенту новые функции", "Add features to the client"), action: .link("ayugram://plugins")),
-            NewgramRecommendation(symbol: "sparkles", title: self.pick("Чат с ИИ", "AI chat"), text: self.pick("Задать вопрос прямо в приложении", "Ask a question right in the app"), action: .link("ayugram://assistant")),
-            NewgramRecommendation(symbol: "person.2.fill", title: self.pick("Создать группу", "New group"), text: self.pick("Собрать людей в одном чате", "Bring people into one chat"), action: .newGroup),
-            NewgramRecommendation(symbol: "phone.fill", title: self.pick("Звонки", "Calls"), text: self.pick("История звонков", "Call history"), action: .calls),
-            NewgramRecommendation(symbol: "person.crop.circle.fill", title: self.pick("Контакты", "Contacts"), text: self.pick("Найти человека и написать", "Find someone and write"), action: .contacts),
-            NewgramRecommendation(symbol: "clock.arrow.circlepath", title: self.pick("Удалённые сообщения", "Deleted messages"), text: self.pick("Сохранённая история правок и удалений", "Saved edits and deletions"), action: .link("ayugram://history")),
-            NewgramRecommendation(symbol: "moon.fill", title: self.pick("Сменить тему", "Switch theme"), text: self.pick("Светлая или тёмная", "Light or dark"), action: .toggleNightMode),
-            NewgramRecommendation(symbol: "gearshape.fill", title: self.pick("Настройки Newgram", "Newgram settings"), text: self.pick("Все функции клиента", "Everything the client can do"), action: .link("ayugram://settings"))
+            NewgramRecommendation(symbol: "bookmark.fill", color: 0x0A84FF, title: self.pick("Избранное", "Saved Messages"), text: self.pick("Заметки и файлы для себя", "Notes and files for yourself"), action: .savedMessages),
+            NewgramRecommendation(symbol: "eye.slash.fill", color: 0x7B3FF2, title: self.pick("Режим призрака", "Ghost mode"), text: self.pick("Скрыть чтение, онлайн и набор текста", "Hide reads, online status and typing"), action: .link("ayugram://settings/ghost")),
+            NewgramRecommendation(symbol: "puzzlepiece.extension.fill", color: 0x34C759, title: self.pick("Плагины", "Plugins"), text: self.pick("Добавить клиенту новые функции", "Add features to the client"), action: .link("ayugram://plugins")),
+            NewgramRecommendation(symbol: "person.2.fill", color: 0xFF9F0A, title: self.pick("Создать группу", "New group"), text: self.pick("Собрать людей в одном чате", "Bring people into one chat"), action: .newGroup),
+            NewgramRecommendation(symbol: "phone.fill", color: 0x30B0C7, title: self.pick("Звонки", "Calls"), text: self.pick("История звонков", "Call history"), action: .calls),
+            NewgramRecommendation(symbol: "person.crop.circle.fill", color: 0x5E5CE6, title: self.pick("Контакты", "Contacts"), text: self.pick("Найти человека и написать", "Find someone and write"), action: .contacts),
+            NewgramRecommendation(symbol: "clock.arrow.circlepath", color: 0xFF453A, title: self.pick("Удалённые сообщения", "Deleted messages"), text: self.pick("Сохранённая история правок и удалений", "Saved edits and deletions"), action: .link("ayugram://history")),
+            NewgramRecommendation(symbol: "moon.fill", color: 0x3A3A5C, title: self.pick("Сменить тему", "Switch theme"), text: self.pick("Светлая или тёмная", "Light or dark"), action: .toggleNightMode),
+            NewgramRecommendation(symbol: "gearshape.fill", color: 0x8E8E93, title: self.pick("Настройки Newgram", "Newgram settings"), text: self.pick("Все функции клиента", "Everything the client can do"), action: .link("ayugram://settings"))
         ]
     }
 }
 
 struct NewgramRecommendation {
     let symbol: String
+    let color: UInt32
     let title: String
     let text: String
     let action: NewgramHomeAction

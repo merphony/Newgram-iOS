@@ -292,7 +292,7 @@ for _name, _route in {
     "com.exteragram.messenger.preferences.CameraPreferencesActivity": "video",
     "com.exteragram.messenger.preferences.OtherPreferencesActivity": "settings",
     "com.exteragram.messenger.preferences.updater.UpdaterBottomSheet": "checkupdates",
-    "com.exteragram.messenger.ai.ui.activities.AiPreferencesActivity": "assistant",
+    "com.exteragram.messenger.ai.ui.activities.AiPreferencesActivity": "settings",
     "com.radolyn.ayugram.ui.preferences.GhostModePreferencesActivity": "ghost",
     "com.radolyn.ayugram.ui.preferences.SpyPreferencesActivity": "savehistory",
     "com.radolyn.ayugram.ui.preferences.AyuCustomizationPreferencesActivity": "appearancesettings",

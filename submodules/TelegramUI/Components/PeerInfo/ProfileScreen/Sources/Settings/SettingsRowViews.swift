@@ -193,9 +193,9 @@ enum SettingsRowBuilder {
                     }
                     cardRows.append(disclosure("proxy", icon: PresentationResourcesSettings.proxy, title: strings.Settings_Proxy, value: .text(label), destination: .proxy))
                 case .swiftgramPro:
-                    cardRows.append(disclosure("swiftgramPro", icon: PresentationResourcesSettings.swiftgramPro, title: "Swiftgram Pro", destination: .swiftgramPro))
+                    cardRows.append(disclosure("swiftgramPro", icon: PresentationResourcesSettings.swiftgramPro, title: "Newgram Pro", destination: .swiftgramPro))
                 case .swiftgram:
-                    cardRows.append(disclosure("swiftgram", icon: PresentationResourcesSettings.swiftgram, title: "Swiftgram", destination: .swiftgram))
+                    cardRows.append(disclosure("swiftgram", icon: PresentationResourcesSettings.swiftgram, title: "Newgram+", destination: .swiftgram))
                 case .ayuGram:
                     cardRows.append(disclosure("ayuGram", icon: ayuGramSettingsIcon(), title: "Newgram", destination: .ayuGram))
                 case .savedMessages:

@@ -266,7 +266,7 @@ private final class AyuGramFontTweakController: UIViewController {
     private func updatePreview() {
         let family = self.resolvedFamily
         self.previewTitle.font = AyuGramFontOverride.make(family: family, size: 24.0, weight: .bold, tweak: self.tweak)
-        self.previewTitle.text = "AyuGram 2027"
+        self.previewTitle.text = "Newgram 2027"
         self.previewBody.font = AyuGramFontOverride.make(family: family, size: 16.0, weight: .regular, tweak: self.tweak)
         self.previewBody.text = i18n("Ayu.FontSample", self.locale) + "\nThe quick brown fox jumps over the lazy dog"
     }
@@ -587,7 +587,7 @@ private final class AyuGramAppBadgeView: UIView, UITextFieldDelegate, PHPickerVi
     private let darkLabel = UILabel()
     private let darkSwitch = UISwitch()
     private let hint = UILabel()
-    private let palettes: [(String, String)] = [("30264A", "30264A")] + ayuGramBadgePalettes
+    private let palettes: [(String, String)] = [("7B3FF2", "FF5C7A"), ("30264A", "30264A")] + ayuGramBadgePalettes
     var present: ((UIViewController) -> Void)?
 
     init(theme: PresentationTheme, locale: String) {
