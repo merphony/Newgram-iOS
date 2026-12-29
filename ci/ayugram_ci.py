@@ -62,10 +62,16 @@ def run_build(args, cwd=None):
 
 def build_configuration(env):
     required = ['TELEGRAM_API_ID', 'TELEGRAM_API_HASH', 'APPLE_TEAM_ID', 'APP_BUNDLE_ID']
-    missing = [key for key in required if not env.get(key, '').strip()]
+    missing = [key for key in required if not env.get(key, '').strip('\ufeff \t\r\n')]
     if missing:
         raise ValueError('Missing GitHub Secrets: ' + ', '.join(missing))
-    values = {key: env[key].strip() for key in required}
+    # Windows PowerShell puts a byte order mark before a value it pipes to `gh secret set`.
+    values = {key: env[key].strip('\ufeff \t\r\n') for key in required}
+    if env.get('GITHUB_ACTIONS') == 'true':
+        # GitHub hides only the exact secret, so the cleaned value has to be hidden as well.
+        for key in required:
+            if values[key] and values[key] != env[key]:
+                print('::add-mask::' + values[key], flush=True)
     checks = {
         'TELEGRAM_API_ID': r'[1-9][0-9]{0,9}',
         'TELEGRAM_API_HASH': r'[0-9a-fA-F]{32}',

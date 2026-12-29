@@ -36,6 +36,10 @@ class ConfigurationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, key):
                     ci.build_configuration(bad)
 
+    def test_accepts_secrets_piped_from_windows_powershell(self):
+        env = {key: '\ufeff' + value + '\r\n' for key, value in self.env.items()}
+        self.assertEqual(ci.build_configuration(env), ci.build_configuration(self.env))
+
     def test_rejects_out_of_range_api_id(self):
         self.env['TELEGRAM_API_ID'] = '9999999999'
         with self.assertRaises(ValueError):
