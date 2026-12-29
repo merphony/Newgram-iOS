@@ -1,9 +1,9 @@
 {
-  "build": 200401,
-  "version": "13.5 (200401)",
+  "build": 200703,
+  "version": "13.5 (200703)",
   "url": "https://t.me/NewgramDesktop",
   "ipa": {
-    "standard": "https://github.com/merphony/Newgram-iOS/releases/download/build-200401/Newgram-custom-200401.ipa",
-    "custom": "https://github.com/merphony/Newgram-iOS/releases/download/build-200401/Newgram-custom-200401.ipa"
+    "standard": "https://github.com/merphony/Newgram-iOS/releases/download/build-200703/Newgram-custom-200703.ipa",
+    "custom": "https://github.com/merphony/Newgram-iOS/releases/download/build-200703/Newgram-custom-200703.ipa"
   }
 }
