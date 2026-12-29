@@ -11,6 +11,12 @@ assistant = (settings / "AyuGramAssistant.swift").read_text()
 server = (root / "Swiftgram/SGSimpleSettings/Sources/AyuGramServer.swift").read_text()
 screen = (settings / "AyuGramSettingsScreen.swift").read_text()
 
+# Newgram ships without a relay: a `.invalid` address keeps the server off. The switch itself is
+# tested with an address that turns it on, as it works once Newgram has a relay of its own.
+SHIPPED = 'address = "https://relay.newgram.invalid"'
+assert SHIPPED in server and "return AyuGramServer.isAvailable && " in server, "The shipped build has no server"
+server = server.replace(SHIPPED, 'address = "https://relay.newgram.test"')
+
 
 def section(text, start, end):
     first = text.index(start)
