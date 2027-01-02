@@ -30,9 +30,9 @@ struct ClientBadgeTests {
         expect(badges.badge(peerId: packed) == "supporter" && badges.supporterBadge(peerId: packed)?.symbol == "star.fill", "A supporter with a large ID is found by its packed peer ID")
         badges.setSupporter(1272887902, badge: custom)
         expect(badges.badge(peerId: 1272887902) == "owner", "The owner wins over a supporter badge")
-        let shown = badges.generation(peerId: 8914323199)
+        let shown = badges.generation(peerId: packedMember)
         badges.setPerson(nil, id: 8914323199)
-        expect(badges.badge(peerId: packedMember) == nil && badges.generation(peerId: 8914323199) == shown + 1, "A hidden badge disappears and the name is drawn again")
+        expect(badges.badge(peerId: packedMember) == nil && badges.generation(peerId: packedMember) == shown + 1, "A hidden badge disappears and the name is drawn again")
 
         badges.observe(peerId: 99, accountId: 7)
         badges.setForeground(true)
