@@ -389,7 +389,7 @@ public final class NewgramHomeController: ViewController, UIScrollViewDelegate {
     }
 
     @objc private func optionsPressed() {
-        let controller = NewgramHomeOptionsController(presentationData: self.presentationData, changed: { [weak self] in
+        let controller = NewgramHomeOptionsController(presentationData: self.presentationData, accountId: newgramAccountId(self.context), changed: { [weak self] in
             self?.rebuild()
         }, open: { [weak self] url in
             self?.performAction?(.link(url))

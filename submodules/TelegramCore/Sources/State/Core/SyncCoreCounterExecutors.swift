@@ -1,7 +1,7 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 internal import TelegramApi
 
 // The core path's unread counters (unread counters plan 3): the counters machine (`SyncCore/Counters/`) decides what is
@@ -37,15 +37,9 @@ extension MessageCounterKey {
 
 /// Keys in a fixed order (by chat, thread, kind).
 func sortedMessageCounterKeys<S: Sequence>(_ keys: S) -> [MessageCounterKey] where S.Element == MessageCounterKey {
-    return keys.sorted(by: { lhs, rhs in
-        if lhs.peerId != rhs.peerId {
-            return lhs.peerId.toInt64() < rhs.peerId.toInt64()
-        }
-        if lhs.threadId != rhs.threadId {
-            return (lhs.threadId ?? Int64.min) < (rhs.threadId ?? Int64.min)
-        }
-        return lhs.kind.rawValue < rhs.kind.rawValue
-    })
+    return keys.map { key in
+        (key, (key.peerId.toInt64(), key.threadId == nil ? 0 : 1, key.threadId ?? 0, key.kind.rawValue))
+    }.sorted { $0.1 < $1.1 }.map { $0.0 }
 }
 
 /// The keys as the machine takes them, in that order.
@@ -89,7 +83,7 @@ extension AccountStateManager.Impl {
     /// holds for it then, which the host records for the commit), sent once; its answer, or a failure as the machine
     /// takes it, is fed back. A confirmation's definite error is split in halves inside (its ended keys come back in the
     /// commit's result); a fill's ends it with nothing; a read-all's is the machine's `rejected`.
-    func syncCoreCountersSend(_ host: SyncCoreHost, token: SyncCoreToken, request: SyncCoreCountersRequest) {
+    func syncCoreCountersSend(_ host: any SyncCoreHosting, token: SyncCoreToken, request: SyncCoreCountersRequest) {
         let queue = self.queue
         let signal: Signal<SyncCoreCountersAnswer, NoError>
         switch request {
@@ -159,7 +153,7 @@ extension AccountStateManager.Impl {
     /// sent again), and once it ends its jumps go on. A read-all's answer moves its pts (a channel's), then commits `more`
     /// while the server has more to read; otherwise, as after a definite answer, the read-all its request covered leaves
     /// the log, acknowledged or not (`endMessageCounterReadAll`), and one the log still holds for the key is fed again.
-    func syncCoreCountersCommit(_ host: SyncCoreHost, token: SyncCoreToken, plan: SyncCoreCountersPlan) {
+    func syncCoreCountersCommit(_ host: any SyncCoreHosting, token: SyncCoreToken, plan: SyncCoreCountersPlan) {
         let queue = self.queue
         let postbox = self.postbox
         let network = self.network
@@ -243,7 +237,7 @@ extension AccountStateManager.Impl {
 
     /// A read-all ends: `stored` leaves the log (`endMessageCounterReadAll`), the commit is done, and the key's read-all
     /// still in the log, if any, is fed again (`SyncCoreHost.counterReadAllEnded`).
-    private func syncCoreCounterReadAllEnded(_ host: SyncCoreHost, token: SyncCoreToken, key: MessageCounterKey, stored: MessageCounterStoredReadAll?, acknowledged: Bool) -> Signal<Void, NoError> {
+    private func syncCoreCounterReadAllEnded(_ host: any SyncCoreHosting, token: SyncCoreToken, key: MessageCounterKey, stored: MessageCounterStoredReadAll?, acknowledged: Bool) -> Signal<Void, NoError> {
         let queue = self.queue
         return endMessageCounterReadAll(postbox: self.postbox, key: key, stored: stored, acknowledged: acknowledged)
         |> map { [weak host] remaining -> Void in

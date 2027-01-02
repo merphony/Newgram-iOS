@@ -110,7 +110,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
     func testAnUnknownEmojiFileIsStoredWhenItsRequestFailsOnce() {
         let _ = self.seedUserChat(204)
         let fileId: Int64 = 777
-        let message = Api.Message.message(.init(flags: 1 << 7, flags2: 0, id: 20, fromId: StateSyncApi.peerUser(204), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerUser(204), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: nil, date: self.baseDate + 50, message: "x", media: nil, replyMarkup: nil, entities: [.messageEntityCustomEmoji(.init(offset: 0, length: 1, documentId: fileId))], views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
+        let message = Api.Message.message(.init(flags: 1 << 7, flags2: 0, id: 20, fromId: StateSyncApi.peerUser(204), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerUser(204), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: nil, date: self.baseDate + 50, message: "x", transcriptionTimestamps: nil, media: nil, replyMarkup: nil, entities: [.messageEntityCustomEmoji(.init(offset: 0, length: 1, documentId: fileId))], views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
         self.launchWithDifference(newMessages: [message])
         self.server.on(getCustomEmojiDocuments, .error(code: 500, text: "INTERNAL_SERVER_ERROR"))
         self.server.always(getCustomEmojiDocuments, { _ in .result([Api.Document.document(Api.Document.Cons_document(flags: 0, id: fileId, accessHash: 1, fileReference: Buffer(data: Data()), date: 0, mimeType: "application/x-tgsticker", size: 100, thumbs: nil, videoThumbs: nil, dcId: 2, attributes: []))]) })
@@ -150,10 +150,10 @@ final class ResolveStageRetryTests: StateSyncTestCase {
         let peerId = self.seedUserChat(205)
         let storyId = StoryId(peerId: peerId, id: 9)
         func item(_ id: Int32) -> Api.StoryItem {
-            return .storyItem(.init(flags: 1 << 7, id: id, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil))
+            return .storyItem(.init(flags: 1 << 7, id: id, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil, sentPaidReactionCount: nil, sentPaidReactionPrivacy: nil))
         }
         self.fixture.transaction { transaction -> Void in
-            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(9), storyReactionContext: nil)
+            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(9), storyReactionContext: nil, storyStarsInFlight: nil)
         }
         XCTAssertEqual(self.fixture.transaction { $0.getStoryItems(peerId: peerId).map { $0.id } } ?? [], [9])
         let message = StateSyncApi.privateMessage(id: 20, peerUserId: 205, fromUserId: 205, date: self.baseDate + 50, media: .messageMediaStory(.init(flags: 1 << 0, peer: StateSyncApi.peerUser(205), id: 9, story: .storyItemDeleted(.init(id: 9)))))
@@ -168,7 +168,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
         XCTAssertEqual((self.fixture.transaction { $0.getStory(id: storyId) } ?? nil)?.data.isEmpty, true, "story 9 was not found missing: \(self.server.requestNames)")
         // A push of story 10 rewrites the list.
         self.fixture.transaction { transaction -> Void in
-            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(10), storyReactionContext: nil)
+            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(10), storyReactionContext: nil, storyStarsInFlight: nil)
         }
         let stored = self.fixture.transaction { $0.getStory(id: storyId) } ?? nil
         XCTAssertEqual(stored?.data.isEmpty, true, "story 9, found missing, came back with the list's rewrite: list \(self.fixture.transaction { $0.getStoryItems(peerId: peerId).map { $0.id } } ?? [])")
@@ -182,7 +182,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
     func testDroppingAStoryFromTheListKeepsItsSiblingsNewerEntries() {
         let peerId = self.seedUserChat(205)
         func item(_ id: Int32, _ caption: String) -> Api.StoryItem {
-            return .storyItem(.init(flags: (1 << 7) | (1 << 0), id: id, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: caption, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil))
+            return .storyItem(.init(flags: (1 << 7) | (1 << 0), id: id, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: caption, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil, sentPaidReactionCount: nil, sentPaidReactionPrivacy: nil))
         }
         func caption(_ id: Int32) -> String? {
             guard let entry = self.fixture.transaction({ $0.getStory(id: StoryId(peerId: peerId, id: id)) }) ?? nil, case let .item(item)? = entry.get(Stories.StoredItem.self) else {
@@ -191,8 +191,8 @@ final class ResolveStageRetryTests: StateSyncTestCase {
             return item.text
         }
         self.fixture.transaction { transaction -> Void in
-            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(1, "v1"), storyReactionContext: nil)
-            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(2, "v1"), storyReactionContext: nil)
+            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(1, "v1"), storyReactionContext: nil, storyStarsInFlight: nil)
+            let _ = _internal_applyStoryUpdate(transaction: transaction, peerId: peerId, story: item(2, "v1"), storyReactionContext: nil, storyStarsInFlight: nil)
         }
         XCTAssertEqual(self.fixture.transaction { $0.getStoryItems(peerId: peerId).map { $0.id }.sorted() } ?? [], [1, 2])
         let newer = StateSyncApi.privateMessage(id: 20, peerUserId: 205, fromUserId: 205, date: self.baseDate + 50, media: .messageMediaStory(.init(flags: 1 << 0, peer: StateSyncApi.peerUser(205), id: 1, story: item(1, "v2"))))
@@ -217,7 +217,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
         let _ = self.seedUserChat(205)
         let storyId = StoryId(peerId: StateSyncFixture.userPeerId(205), id: 9)
         let header = Api.MessageReplyHeader.messageReplyStoryHeader(.init(peer: StateSyncApi.peerUser(205), storyId: 9))
-        let message = Api.Message.message(.init(flags: 1 << 3, flags2: 0, id: 20, fromId: StateSyncApi.peerUser(205), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerUser(205), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: header, date: self.baseDate + 50, message: "re story", media: nil, replyMarkup: nil, entities: nil, views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
+        let message = Api.Message.message(.init(flags: 1 << 3, flags2: 0, id: 20, fromId: StateSyncApi.peerUser(205), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerUser(205), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: header, date: self.baseDate + 50, message: "re story", transcriptionTimestamps: nil, media: nil, replyMarkup: nil, entities: nil, views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
         self.launchWithDifference(newMessages: [message])
         self.server.always(getStoriesByID, { _ in .result(Api.stories.Stories.stories(.init(flags: 0, count: 0, stories: [], pinnedToTop: nil, chats: [], users: []))) })
         self.fixture.resetStateManager()
@@ -239,7 +239,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
         let storyId = StoryId(peerId: StateSyncFixture.userPeerId(205), id: 9)
         let message = StateSyncApi.privateMessage(id: 20, peerUserId: 205, fromUserId: 205, date: self.baseDate + 50, media: .messageMediaStory(.init(flags: 0, peer: StateSyncApi.peerUser(205), id: 9, story: nil)))
         self.launchWithDifference(newMessages: [message])
-        let live = Api.StoryItem.storyItem(.init(flags: 1 << 7, id: 9, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil))
+        let live = Api.StoryItem.storyItem(.init(flags: 1 << 7, id: 9, date: self.baseDate, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil, sentPaidReactionCount: nil, sentPaidReactionPrivacy: nil))
         // The app's first ask fails; the other resolver's is answered live; the app's retry is held.
         self.server.on(getStoriesByID, .error(code: 500, text: "INTERNAL_SERVER_ERROR"))
         self.server.on(getStoriesByID, .result(Api.stories.Stories.stories(.init(flags: 0, count: 1, stories: [live], pinnedToTop: nil, chats: [], users: []))))
@@ -272,7 +272,7 @@ final class ResolveStageRetryTests: StateSyncTestCase {
         self.fixture.seedAccount(state: self.state(pts: 100))
         let forum = StateSyncFixture.makeChannel(id: StateSyncFixture.channelPeerId(430), accessHash: 1, title: "F430", isBroadcast: false).withUpdatedFlags([.isForum])
         let header = Api.MessageReplyHeader.messageReplyHeader(.init(flags: (1 << 3) | (1 << 4), replyToMsgId: 7, replyToPeerId: nil, replyFrom: nil, replyMedia: nil, replyToTopId: nil, quoteText: nil, quoteEntities: nil, quoteOffset: nil, todoItemId: nil, pollOption: nil, quoteRich: nil))
-        let apiMessage = Api.Message.message(.init(flags: 1 << 3, flags2: 0, id: 30, fromId: StateSyncApi.peerUser(206), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerChannel(430), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: header, date: self.baseDate + 50, message: "in topic", media: nil, replyMarkup: nil, entities: nil, views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
+        let apiMessage = Api.Message.message(.init(flags: 1 << 3, flags2: 0, id: 30, fromId: StateSyncApi.peerUser(206), fromBoostsApplied: nil, fromRank: nil, peerId: StateSyncApi.peerChannel(430), savedPeerId: nil, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: header, date: self.baseDate + 50, message: "in topic", transcriptionTimestamps: nil, media: nil, replyMarkup: nil, entities: nil, views: nil, forwards: nil, replies: nil, editDate: nil, postAuthor: nil, groupedId: nil, reactions: nil, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
         guard let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: StateSyncFixture.accountPeerId, peerIsForum: true) else {
             XCTFail("no store message")
             return

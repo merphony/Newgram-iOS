@@ -23,7 +23,6 @@ package_group(
         "//submodules/PhotoResources",
         "//submodules/PremiumUI",
         "//submodules/ShareItems",
-        "//submodules/StatisticsUI",
         "//submodules/StickerResources",
         "//submodules/TelegramAnimatedStickerNode",
         "//submodules/TelegramCallsUI",
@@ -53,6 +52,7 @@ package_group(
     name = "test_clients",
     packages = [
         "//Tests/ComposerHarness",
+        "//submodules/TelegramCoreRust",
         "//submodules/TelegramStringFormatting",
         "//submodules/TelegramUI/Components/Chat/ChatMessageItemCommon",
         "//submodules/TelegramUI/Components/Chat/ChatRichTextEditorComposer",
@@ -66,13 +66,17 @@ package_group(
 swift_library(
     name = "Postbox",
     module_name = "Postbox",
-    srcs = glob([
-        "Sources/**/*.swift",
-    ]),
+    # Sources/**/SwiftPMGenerated holds the SwiftPM copy of the Lean index's Swift bindings
+    # (TelegramCore/SyncCore/generate-swiftpm.sh); Bazel uses the copy it generates itself.
+    srcs = glob(
+        ["Sources/**/*.swift"],
+        exclude = ["Sources/**/SwiftPMGenerated/**"],
+    ) + ["//submodules/TelegramCore/SyncCore:SyncIndexBindingsSwift"],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        "//submodules/TelegramCore/SyncCore:LeanSyncCoreC",
         "//submodules/Crc32:Crc32",
     	"//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
     	"//submodules/sqlcipher:sqlcipher",
@@ -93,11 +97,14 @@ swift_library(
 swift_library(
     name = "PostboxTestsLib",
     testonly = True,
+    # The model's bindings (`syncModel…`): ProvedIndexTrustedRowsTests reads Postbox's tables as the model's store.
     srcs = glob([
         "Tests/**/*.swift",
-    ]),
+    ]) + ["//submodules/TelegramCore/SyncCore:SyncModelBindingsSwift"],
     deps = [
         ":Postbox",
+        "//submodules/TelegramCore/SyncCore:LeanSyncCoreC",
+        "//submodules/TelegramCore/SyncCore:LeanSyncModelC",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/sqlcipher:sqlcipher",
     ],
@@ -109,8 +116,10 @@ ios_test_runner(
     os_version = "26.5",
 )
 
+# About 240 s alone, so the default 300 s cut it off beside another test run (2026-12-08): long (900 s).
 ios_unit_test(
     name = "PostboxTests",
+    timeout = "long",
     minimum_os_version = "15.0",
     runner = ":PostboxTestRunner",
     deps = [
@@ -118,5 +127,23 @@ ios_unit_test(
     ],
     visibility = [
         "//visibility:public",
+    ],
+)
+
+# The benchmarks (`POSTBOX_BENCHMARK=1`): skipped in PostboxTests, run here, built release for numbers that mean
+# something (`Make.py test --testConfiguration release_sim_arm64 --target //submodules/Postbox:PostboxBenchmarks`).
+ios_unit_test(
+    name = "PostboxBenchmarks",
+    timeout = "eternal",
+    minimum_os_version = "15.0",
+    runner = ":PostboxTestRunner",
+    env = {
+        "POSTBOX_BENCHMARK": "1",
+    },
+    tags = [
+        "manual",
+    ],
+    deps = [
+        ":PostboxTestsLib",
     ],
 )

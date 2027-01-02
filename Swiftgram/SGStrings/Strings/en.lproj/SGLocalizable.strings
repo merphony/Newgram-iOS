@@ -614,8 +614,9 @@
 "Ayu.SupporterTonAuto" = "Send %@ TON with the comment %@. Confirmed automatically.";
 "Ayu.SupporterBotAuto" = "Your personal invoice. Any coin, confirmed automatically.";
 "Ayu.BadgeSupported" = "**%@** supported the development of **AyuGram iOS**";
-"Ayu.BadgeResource" = "**%@** is the official resource of **AyuGram iOS**";
-"Ayu.BadgeDeveloper" = "**%@** is the developer of **AyuGram iOS**";
+"Ayu.BadgeResource" = "**%@** is the official resource of **Newgram**";
+"Ayu.BadgeDeveloper" = "**%@** is the owner of **Newgram**";
+"Ayu.BadgeMember" = "**%@** uses **Newgram**";
 "Ayu.BadgeSquircle" = "Square";
 "Ayu.BadgeCircle" = "Circle";
 "Ayu.BadgeSeal" = "Seal";

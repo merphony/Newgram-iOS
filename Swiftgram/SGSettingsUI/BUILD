@@ -32,7 +32,7 @@ swift_library(
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramAudio:TelegramAudio",
         "//submodules/Utils/DeviceModel",
-        "//submodules/MtProtoKit:MtProtoKit",
+        "//submodules/MTProtoRustEngine/Primitives:NetworkPrimitives",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/TelegramUIPreferences:TelegramUIPreferences",
         "//submodules/ItemListUI:ItemListUI",

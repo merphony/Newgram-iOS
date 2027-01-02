@@ -137,6 +137,13 @@ func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Po
 }
 
 func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Postbox, auxiliaryMethods: AccountAuxiliaryMethods, transformOutgoingMessageMedia: TransformOutgoingMessageMedia?, messageMediaPreuploadManager: MessageMediaPreuploadManager, revalidationContext: MediaReferenceRevalidationContext, forceReupload: Bool, isGrouped: Bool, passFetchProgress: Bool, forceNoBigParts: Bool, peerId: PeerId, messageId: MessageId?, attributes: [MessageAttribute], text: String, media: [Media], mediaReference: AnyMediaReference? = nil) -> MessageContentToUpload {
+    // A rich message's link preview is not sent as media (#456): a webpage goes as `inputMediaWebPage` through
+    // `messages.sendMedia`, which has no `rich_message`, so the article was lost (empty text, 400 MESSAGE_EMPTY).
+    // A rich message goes through `messages.sendMessage`, which takes no media: the preview is the server's, placed
+    // by `invert_media` (`WebpagePreviewMessageAttribute.leadingPreview`). This also sends a message stored with
+    // the webpage by an earlier build when it is resent.
+    let media = attributes.contains(where: { $0 is RichTextMessageAttribute }) ? media.filter { !($0 is TelegramMediaWebpage) } : media
+
     var contextResult: OutgoingChatContextResultMessageAttribute?
     var autoremoveMessageAttribute: AutoremoveTimeoutMessageAttribute?
     var autoclearMessageAttribute: AutoclearTimeoutMessageAttribute?
@@ -1095,7 +1102,7 @@ func inputDocumentAttributesFromFileAttributes(_ fileAttributes: [TelegramMediaF
                 attributes.append(.documentAttributeSticker(.init(flags: flags, alt: displayText, stickerset: stickerSet, maskCoords: inputMaskCoords)))
             case .HasLinkedStickers:
                 attributes.append(.documentAttributeHasStickers)
-            case let .Video(duration, size, videoFlags, preloadSize, coverTime, videoCodec):
+            case let .Video(duration, size, videoFlags, preloadSize, coverTime, videoCodec, displayMetadata):
                 var flags: Int32 = 0
                 if videoFlags.contains(.instantRoundVideo) {
                     flags |= (1 << 0)
@@ -1115,7 +1122,12 @@ func inputDocumentAttributesFromFileAttributes(_ fileAttributes: [TelegramMediaF
                 if videoCodec != nil {
                     flags |= (1 << 5)
                 }
-                attributes.append(.documentAttributeVideo(.init(flags: flags, duration: duration, w: Int32(size.width), h: Int32(size.height), preloadPrefixSize: preloadSize, videoStartTs: coverTime, videoCodec: videoCodec)))
+                // (Never an empty list: the server takes none for no layout.)
+                let apiDisplayMetadata = displayMetadata.flatMap { $0.events.isEmpty ? nil : $0.apiDisplayMetadata }
+                if apiDisplayMetadata != nil {
+                    flags |= (1 << 6)
+                }
+                attributes.append(.documentAttributeVideo(.init(flags: flags, duration: duration, w: Int32(size.width), h: Int32(size.height), preloadPrefixSize: preloadSize, videoStartTs: coverTime, videoCodec: videoCodec, displayMetadata: apiDisplayMetadata)))
             case let .Audio(isVoice, duration, title, performer, waveform):
                 var flags: Int32 = 0
                 if isVoice {
@@ -1252,7 +1264,7 @@ public func statsCategoryForFileWithAttributes(_ attributes: [TelegramMediaFileA
                 } else {
                     return .audio
                 }
-            case let .Video(_, _, flags, _, _, _):
+            case let .Video(_, _, flags, _, _, _, _):
                 if flags.contains(TelegramMediaVideoFlags.instantRoundVideo) {
                     return .voiceMessages
                 } else {

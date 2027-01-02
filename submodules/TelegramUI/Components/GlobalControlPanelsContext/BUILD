@@ -21,6 +21,9 @@ swift_library(
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
         "//Swiftgram/SGStrings:SGStrings",
         "//Swiftgram/AyuSpotify:AyuSpotify",
+        "//submodules/TelegramNotices",
+        "//submodules/SimBindRules",
+        "//submodules/TelegramUI/Components/Settings/SimBindingCore",
     ],
     visibility = [
         "//visibility:public",

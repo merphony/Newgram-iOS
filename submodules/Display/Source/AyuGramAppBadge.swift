@@ -76,22 +76,25 @@ public func ayuDrawAppIcon(_ rect: CGRect, cornerRadius: CGFloat) {
     ayuPlane(rect.insetBy(dx: rect.width * 0.21, dy: rect.height * 0.21), foreground: .white, secondary: UIColor(red: 0.86, green: 0.80, blue: 1.0, alpha: 1.0))
 }
 
-private var ayuOwnerBadgeCache: UIImage?
-
-public func ayuGramOwnerBadgeImage() -> UIImage {
-    if let cached = ayuOwnerBadgeCache {
-        return cached
-    }
-    let image = UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in
-        let paths = ayuMarkPaths(in: CGRect(x: 1.0, y: 2.0, width: 20.0, height: 18.0))
-        let colors = [UIColor(red: 0.66, green: 0.47, blue: 1.0, alpha: 1.0), UIColor(red: 0.49, green: 0.30, blue: 0.96, alpha: 1.0), UIColor(red: 0.49, green: 0.30, blue: 0.96, alpha: 1.0), UIColor(red: 0.72, green: 0.62, blue: 1.0, alpha: 1.0)]
-        for (path, color) in zip(paths, colors) {
-            color.setFill()
-            path.fill()
+private func newgramTileBadge(top: UIColor, bottom: UIColor) -> UIImage {
+    return UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { context in
+        let rect = CGRect(x: 2.0, y: 2.0, width: 18.0, height: 18.0)
+        context.cgContext.saveGState()
+        UIBezierPath(roundedRect: rect, cornerRadius: 5.5).addClip()
+        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [top.cgColor, bottom.cgColor] as CFArray, locations: nil) {
+            context.cgContext.drawLinearGradient(gradient, start: rect.origin, end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
         }
+        context.cgContext.restoreGState()
+        ayuPlane(rect.insetBy(dx: 4.0, dy: 4.0), foreground: .white, secondary: .white)
     }
-    ayuOwnerBadgeCache = image
-    return image
+}
+
+private let newgramOwnerBadge = newgramTileBadge(top: UIColor(red: 245.0 / 255.0, green: 158.0 / 255.0, blue: 11.0 / 255.0, alpha: 1.0), bottom: UIColor(red: 234.0 / 255.0, green: 88.0 / 255.0, blue: 12.0 / 255.0, alpha: 1.0))
+private let newgramMemberBadge = newgramTileBadge(top: ayuIconTop, bottom: ayuIconBottom)
+
+/// The same tiles as in Newgram Desktop: orange for the owner, the colors of the icon for everyone else.
+public func ayuGramOwnerBadgeImage() -> UIImage {
+    return newgramOwnerBadge
 }
 
 public func ayuGramChannelBadgeImage() -> UIImage {
@@ -377,13 +380,7 @@ public func ayuGramLargeIcon(size: CGFloat) -> UIImage {
 }
 
 public func ayuGramMemberBadgeImage() -> UIImage {
-    return UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in
-        let outline = UIBezierPath(roundedRect: CGRect(x: 2, y: 2, width: 18, height: 18), cornerRadius: 6)
-        UIColor(red: 0.76, green: 0.65, blue: 1, alpha: 1).setStroke()
-        outline.lineWidth = 1.2
-        outline.stroke()
-        ayuPlane(CGRect(x: 5, y: 4.5, width: 12, height: 13), foreground: .white, secondary: UIColor(red: 0.76, green: 0.65, blue: 1, alpha: 1))
-    }
+    return newgramMemberBadge
 }
 
 private func ayuHexColor(_ hex: String) -> UIColor {
@@ -498,7 +495,7 @@ public func ayuGramShowBadgeToast(markdown: String, from view: UIView) {
     container.layer.shadowRadius = 12.0
     container.layer.shadowOffset = CGSize(width: 0.0, height: 4.0)
     container.isUserInteractionEnabled = false
-    let icon = UIImageView(image: ayuGramOwnerBadgeImage())
+    let icon = UIImageView(image: ayuGramMemberBadgeImage())
     let label = UILabel()
     label.numberOfLines = 0
     label.attributedText = text

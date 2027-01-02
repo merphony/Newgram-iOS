@@ -284,6 +284,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             hideBackground: hideBackground,
             hasSearch: hasSearch
         )
+        gifInputInteraction.allowsPinchZoom = true
 
         // We are going to subscribe to the actual data when the view is loaded
         let gifItems: Signal<EntityKeyboardGifContent?, NoError>
@@ -1226,6 +1227,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             stateContext: self.stateContext?.emojiState,
             addImage: nil
         )
+        self.emojiInputInteraction?.allowsPinchZoom = true
 
         self.stickerInputInteraction = EmojiPagerContentComponent.InputInteraction(
             performItemAction: { [weak interaction] groupId, item, view, rect, layer, _ in
@@ -1554,6 +1556,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             stateContext: nil,
             addImage: nil
         )
+        self.stickerInputInteraction?.allowsPinchZoom = true
 
         self.inputDataDisposable = (combineLatest(queue: .mainQueue(),
             updatedInputData,
@@ -1706,6 +1709,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             hideBackground: currentInputData.gifs?.component.hideBackground ?? false,
             hasSearch: currentInputData.gifs?.component.inputInteraction.hasSearch ?? false
         )
+        self.gifInputInteraction?.allowsPinchZoom = true
 
         self.switchToTextInput = { [weak self] in
             if let self {
@@ -2252,32 +2256,31 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                     isScheduledMessages = true
                 }
                 if !isScheduledMessages {
-                    if case let .peer(peerId) = interfaceState.chatLocation {
-                        if peerId != self?.context.account.peerId && peerId.namespace != Namespaces.Peer.SecretChat  {
-                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.actionSheet.primaryTextColor)
-                            }, action: { [weak self] _, f in
-                                f(.default)
-                                if let self {
-                                    if isSaved {
-                                        let _ = self.interaction?.sendGif(file, sourceView, sourceRect, true, false)
-                                    } else if let (collection, result) = contextResult {
-                                        let _ = self.interaction?.sendBotContextResultAsGif(collection, result, sourceView, sourceRect, true, false)
-                                    }
+                    let sendOptions = EntityKeyboardPreviewSendOptions(chatPeerId: interfaceState.chatLocation.peerId, accountPeerId: strongSelf.context.account.peerId, isMonoforum: interfaceState.renderedPeer?.peer?.isMonoForum ?? false, hasPaidMessageStars: interfaceState.sendPaidMessageStars != nil)
+                    if sendOptions.canSendSilently {
+                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
+                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.actionSheet.primaryTextColor)
+                        }, action: { [weak self] _, f in
+                            f(.default)
+                            if let self {
+                                if isSaved {
+                                    let _ = self.interaction?.sendGif(file, sourceView, sourceRect, true, false)
+                                } else if let (collection, result) = contextResult {
+                                    let _ = self.interaction?.sendBotContextResultAsGif(collection, result, sourceView, sourceRect, true, false)
                                 }
-                            })))
-                        }
+                            }
+                        })))
+                    }
 
-                        if isSaved && interfaceState.sendPaidMessageStars == nil {
-                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
-                            }, action: { [weak self] _, f in
-                                f(.default)
-                                if let self {
-                                    let _ = self.interaction?.sendGif(file, sourceView, sourceRect, false, true)
-                                }
-                            })))
-                        }
+                    if isSaved && sendOptions.canSchedule {
+                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
+                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
+                        }, action: { [weak self] _, f in
+                            f(.default)
+                            if let self {
+                                let _ = self.interaction?.sendGif(file, sourceView, sourceRect, false, true)
+                            }
+                        })))
                     }
                 }
             }
@@ -2565,6 +2568,7 @@ public final class EntityInputView: UIInputView, LegacyMessageInputPanelInputVie
             stateContext: nil,
             addImage: nil
         )
+        inputInteraction.allowsPinchZoom = true
 
         let semaphore = DispatchSemaphore(value: 0)
         var emojiComponent: EmojiPagerContentComponent?
@@ -2951,10 +2955,16 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                     }
                 } else {
                     let sendPaidMessageStars: Signal<StarsAmount?, NoError>
+                    let isMonoforum: Signal<Bool, NoError>
                     if let chatPeerId = strongSelf.chatPeerId {
                         sendPaidMessageStars = context.engine.data.get(TelegramEngine.EngineData.Item.Peer.SendPaidMessageStars(id: chatPeerId))
+                        isMonoforum = context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: chatPeerId))
+                        |> map { peer -> Bool in
+                            return peer?.isMonoForum ?? false
+                        }
                     } else {
                         sendPaidMessageStars = .single(nil)
+                        isMonoforum = .single(false)
                     }
 
                     return combineLatest(
@@ -2966,10 +2976,11 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             }
                             return hasPremium
                         },
-                        sendPaidMessageStars
+                        sendPaidMessageStars,
+                        isMonoforum
                     )
                     |> deliverOnMainQueue
-                    |> map { [weak itemLayer] isStarred, hasPremium, sendPaidMessageStars -> (UIView, CGRect, PeekControllerContent)? in
+                    |> map { [weak itemLayer] isStarred, hasPremium, sendPaidMessageStars, isMonoforum -> (UIView, CGRect, PeekControllerContent)? in
                         guard let strongSelf = self, let itemLayer = itemLayer else {
                             return nil
                         }
@@ -2983,8 +2994,9 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                 let _ = interaction.sendSticker(fileReference, silentPosting, schedule, query, clearInput, sourceView, sourceRect, sourceLayer, bubbleUpEmojiOrStickersets)
                             }
 
-                            if let chatPeerId = strongSelf.chatPeerId, !isLocked {
-                                if chatPeerId != strongSelf.context.account.peerId && chatPeerId.namespace != Namespaces.Peer.SecretChat  {
+                            let sendOptions = EntityKeyboardPreviewSendOptions(chatPeerId: strongSelf.chatPeerId, accountPeerId: strongSelf.context.account.peerId, isMonoforum: isMonoforum, hasPaidMessageStars: sendPaidMessageStars != nil)
+                            if !isLocked {
+                                if sendOptions.canSendSilently {
                                     menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
                                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.actionSheet.primaryTextColor)
                                     }, action: { _, f in
@@ -2999,7 +3011,7 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                     })))
                                 }
 
-                                if sendPaidMessageStars == nil {
+                                if sendOptions.canSchedule {
                                     menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
                                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
                                     }, action: { _, f in

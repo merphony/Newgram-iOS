@@ -131,11 +131,11 @@ public func ayuGramBadgeDescription(kind: String?, name: String, locale: String)
     case "supporter":
         return i18n("Ayu.BadgeSupported", locale, name)
     case "updates":
-        return i18n("Ayu.BadgeResource", locale, "AyuGram iOS Updates")
-    case "peek":
-        return i18n("Ayu.BadgeResource", locale, "AyuGram iOS sneakpeek")
+        return i18n("Ayu.BadgeResource", locale, "Newgram")
     case "owner":
         return i18n("Ayu.BadgeDeveloper", locale, name)
+    case "member":
+        return i18n("Ayu.BadgeMember", locale, name)
     default:
         return nil
     }

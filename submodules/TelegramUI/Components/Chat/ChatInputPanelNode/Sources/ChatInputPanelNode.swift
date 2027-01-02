@@ -6,6 +6,7 @@ import TelegramCore
 import AccountContext
 import ChatPresentationInterfaceState
 import ChatControllerInteraction
+import GlassControls
 
 public protocol ChatInputPanelViewForOverlayContent: UIView {
     func maybeDismissContent(point: CGPoint)
@@ -36,11 +37,7 @@ public func chatInputPanelCompactBottomSideInset(bottomInset: CGFloat, deviceMet
     if AyuLegacyUI.isEnabled {
         return 0.0
     }
-    if bottomInset <= 32.0 && deviceMetrics.screenCornerRadius > 0.0 {
-        return 18.0
-    } else {
-        return 0.0
-    }
+    return glassBottomPanelCompactSideInset(bottomInset: bottomInset, deviceMetrics: deviceMetrics)
 }
 
 /// How far the chat's history navigation buttons and footer panels step in from the side with a small bottom inset.

@@ -13,6 +13,7 @@ swift_library(
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/TelegramCore",
+        "//submodules/MTProtoRustEngine:MTProtoRustEngine",
         "//submodules/PasscodeCore",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramPresentationData",
@@ -49,6 +50,7 @@ swift_library(
         "//submodules/TelegramUI/Components/NavigationBarNode",
         "//submodules/TelegramUI/Components/AlertComponent",
         "//submodules/ComponentFlow",
+        "//submodules/DatabaseKey:DatabaseKey",
     ],
     visibility = [
         "//visibility:public",

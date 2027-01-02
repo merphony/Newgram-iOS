@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 /// Read states: inboxes and outboxes, threads, unread marks, read message contents and the feed.
@@ -95,6 +95,12 @@ extension UpdateInterpreter {
 #if TELEGRAM_NEWS_FEED_API
     mutating func applyReadFeed(_ updateReadFeedData: Api.Update.Cons_updateReadFeed) {
         updatedState.updateReadFeed(filterId: updateReadFeedData.filterId, maxPosition: EngineFeedPosition(apiPosition: updateReadFeedData.maxPosition))
+    }
+
+    /// The whole settings another session saved (`feed.setForYouSettings`): For you applies its translation to the posts
+    /// it has loaded without reloading.
+    mutating func applyForYouSettings(_ updateForYouSettingsData: Api.Update.Cons_updateForYouSettings) {
+        updatedState.updateFeedSettings(EngineFeedSettings(apiSettings: updateForYouSettingsData.settings))
     }
 #endif
 }

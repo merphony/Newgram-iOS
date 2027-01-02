@@ -122,6 +122,12 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         AyuGramNowPlayingPublisher.shared.attach(context: context)
         AyuGramBioNowPlayingService.shared.attach(context: context)
         AyuGramFakeStatusSync.shared.attach(engine: context.engine, accountPeerId: context.account.peerId)
+        newgramAttachIdentity(context: context, host: { [weak self] in
+            guard let self, self.isViewLoaded else {
+                return nil
+            }
+            return self.view.window?.rootViewController
+        })
         
         self.presentationDataDisposable = (context.sharedContext.presentationData
         |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData in

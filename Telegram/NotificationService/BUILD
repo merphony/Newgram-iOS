@@ -16,8 +16,9 @@ swift_library(
     deps = sgdeps + [
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
+        "//submodules/MTProtoRustEngine:MTProtoRustEngine",
         "//submodules/BuildConfig:BuildConfig",
-        "//submodules/MtProtoKit:MtProtoKit",
+        "//submodules/DatabaseKey:DatabaseKey",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/EncryptionProvider:EncryptionProvider",
         "//submodules/AppLockState:AppLockState",
@@ -32,6 +33,7 @@ swift_library(
         "//submodules/Media/ConvertOpusToAAC",
         "//submodules/PasscodeCore",
         "//submodules/AvatarPlaceholderColors",
+        "//submodules/SimBindRules",
     ],
     visibility = [
         "//visibility:public",
@@ -51,6 +53,7 @@ swift_library(
         "//submodules/AccountContext:AccountContext",
         "//submodules/AvatarNode:AvatarNode",
         "//submodules/AvatarPlaceholderColors",
+        "//submodules/SimBindRules",
     ],
 )
 

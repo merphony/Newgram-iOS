@@ -2,7 +2,7 @@ import Foundation
 import SGSimpleSettings
 internal import TelegramApi
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 
 final class AyuOfflineGuard {
     weak var network: Network?

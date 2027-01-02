@@ -675,11 +675,21 @@ func _internal_requestUpdateChatListFilterOrder(account: Account, ids: [Int32]) 
     }
 }
 
+/// Who writes the state of a channel a folder's dialogs (`messages.getPeerDialogs` for its missing chats) list without
+/// one (phase C4h).
+enum FolderChannelStates {
+    /// The old path: the folders' sync writes it, the dialog's top its anchor (`setNewChannelStateFromDialogTop`).
+    case written
+    /// The core path: a channel's state is the channel machine's, as a chat-list page's (M4); the write leaves it out and
+    /// hands the channel over after it (`AccountStateManager.channelsListedWithoutState`).
+    case channelMachine(AccountStateManager)
+}
+
 private enum RequestChatListFiltersError {
     case generic
 }
 
-private func requestChatListFilters(accountPeerId: PeerId, postbox: Postbox, network: Network, once: SyncCoreOutboxAttempt? = nil) -> Signal<([ChatListFilter], Bool), RequestChatListFiltersError> {
+private func requestChatListFilters(accountPeerId: PeerId, postbox: Postbox, network: Network, channelStates: FolderChannelStates, once: SyncCoreOutboxAttempt? = nil) -> Signal<([ChatListFilter], Bool), RequestChatListFiltersError> {
     // The folders' sync's own fetch: a transient error is asked again with the backoff, a definite answer ends the sync,
     // logged (M6's O-6).
     return requestRetryingTransientErrors(network.request(Api.functions.messages.getDialogFilters()), once: once, logTag: "SynchronizeChatListFilters", describe: { "messages.getDialogFilters" })
@@ -906,7 +916,7 @@ private func requestChatListFilters(accountPeerId: PeerId, postbox: Postbox, net
             
             let loadMissingChats: Signal<Never, NoError>
             if !missingChats.isEmpty {
-                loadMissingChats = loadAndStorePeerChatInfos(accountPeerId: accountPeerId, postbox: postbox, network: network, peers: missingChats)
+                loadMissingChats = loadAndStorePeerChatInfos(accountPeerId: accountPeerId, postbox: postbox, network: network, peers: missingChats, channelStates: channelStates)
             } else {
                 loadMissingChats = .complete()
             }
@@ -933,7 +943,7 @@ private func requestChatListFilters(accountPeerId: PeerId, postbox: Postbox, net
     }
 }
 
-private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, network: Network, peers: [Api.InputPeer]) -> Signal<Never, NoError> {
+private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, network: Network, peers: [Api.InputPeer], channelStates folderChannelStates: FolderChannelStates) -> Signal<Never, NoError> {
     // The counter changes noted before the request goes out: a key changed since takes nothing from the answer.
     let counterMark = Atomic<Int64?>(value: nil)
     return postbox.transaction { transaction -> [Api.InputDialogPeer] in
@@ -960,12 +970,14 @@ private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, 
             return .complete()
         }
         
-        return postbox.transaction { transaction -> Void in
+        return postbox.transaction { transaction -> [(peerId: PeerId, pts: Int32, reachable: Bool)] in
             var notificationSettings: [PeerId: PeerNotificationSettings] = [:]
             var ttlPeriods: [PeerId: CachedPeerAutoremoveTimeout] = [:]
             var channelStates: [PeerId: Int32] = [:]
             // The channels this answer gives their first state: written once their tops are stored (R1).
             var newChannelStates: [PeerId: (pts: Int32, top: Int32)] = [:]
+            // On the core path, the channels it lists without a state instead: handed to the channel machine after it.
+            var listedWithoutState: [(peerId: PeerId, pts: Int32, reachable: Bool)] = []
             
             let parsedPeers: AccumulatedPeers
             
@@ -1045,7 +1057,11 @@ private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, 
                         
                         if let pts = pts {
                             if transaction.getPeerChatState(peerId) == nil {
-                                newChannelStates[peerId] = (pts, topMessage)
+                                if case .channelMachine = folderChannelStates {
+                                    listedWithoutState.append((peerId, pts, transaction.getPeer(peerId).flatMap { apiInputChannel($0) } != nil))
+                                } else {
+                                    newChannelStates[peerId] = (pts, topMessage)
+                                }
                             }
                             channelStates[peer.peerId] = pts
                         }
@@ -1077,22 +1093,40 @@ private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, 
                     }
                 }
                 
+                // Under the proved writes each chat's dialog top is `writeDialogTop`'s, its view read before the tops are
+                // stored, as the chat-list page's (`provedDialogTopsRead`).
+                let dialogTops = Dictionary(topMessageIds.map { ($0.peerId, $0.id) }, uniquingKeysWith: max)
+                var provedTops: [ProvedDialogTop]?
+                if ProvedHistoryWrites.current == .lean {
+                    provedTops = provedDialogTopsRead(transaction: transaction, tops: dialogTops, newStates: Set(newChannelStates.filter { $0.value.top != 0 }.keys))
+                }
                 for message in storeMessages {
                     if case let .Id(id) = message.id {
                         let _ = transaction.addMessages([message], location: topMessageIds.contains(id) ? .UpperHistoryBlock : .Random)
                     }
                 }
+                if let provedTops {
+                    provedDialogTopsApply(transaction: transaction, tops: provedTops)
+                }
 
                 for (peerId, state) in newChannelStates {
                     // The dialog's top is the channel's anchor (F-1), its history below unknown (R1). Written after the
                     // top's store, which would otherwise read the anchor as already there and hole nothing below it.
-                    transaction.setPeerChatState(peerId, state: ChannelState(pts: state.pts, invalidatedPts: nil, synchronizedUntilMessageId: state.top == 0 ? nil : state.top))
                     if state.top != 0 {
-                        setHistoryAnchorFromDialogTop(transaction: transaction, peerId: peerId, topMessageId: state.top)
+                        if provedTops != nil {
+                            // The proved write moved the anchor already; the state mirrors it.
+                            setNewChannelStateMirroringAnchor(transaction: transaction, peerId: peerId, pts: state.pts)
+                        } else {
+                            setNewChannelStateFromDialogTop(transaction: transaction, peerId: peerId, pts: state.pts, topMessageId: state.top)
+                        }
+                    } else {
+                        transaction.setPeerChatState(peerId, state: ChannelState(pts: state.pts, invalidatedPts: nil, synchronizedUntilMessageId: nil))
                     }
                 }
                 // A private chat or basic group without an anchor takes its dialog's top (R1).
-                setFirstHistoryAnchorsFromDialogTops(transaction: transaction, tops: Dictionary(topMessageIds.map { ($0.peerId, $0.id) }, uniquingKeysWith: max))
+                if provedTops == nil {
+                    setFirstHistoryAnchorsFromDialogTops(transaction: transaction, tops: dialogTops)
+                }
             }
             
             updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
@@ -1115,8 +1149,14 @@ private func loadAndStorePeerChatInfos(accountPeerId: PeerId, postbox: Postbox, 
                     }
                 })
             }
+            return listedWithoutState
         }
-        |> ignoreValues
+        |> mapToSignal { listedWithoutState -> Signal<Never, NoError> in
+            if case let .channelMachine(stateManager) = folderChannelStates {
+                stateManager.channelsListedWithoutState(listedWithoutState)
+            }
+            return .complete()
+        }
     }
 }
 
@@ -1690,13 +1730,18 @@ func managedChatListFilters(postbox: Postbox, network: Network, accountPeerId: P
             let _ = postbox.transaction({ transaction in
                 requestChatListFiltersSync(transaction: transaction, isPull: true)
             }).start()
-            let disposable = syncCoreOutboxLoop(postbox: postbox, stateManager: stateManager, tag: .chatListFilters, runner: SyncCoreOutboxRunner(pick: .oldest, isPull: { contents in
+            let disposable = syncCoreOutboxLoop(postbox: postbox, stateManager: stateManager, tag: .chatListFilters, runner: SyncCoreOutboxRunner(pick: .all, isPull: { contents in
                 return (contents as? SynchronizeChatListFiltersOperation)?.isPull == true
-            }, run: { transaction, entries, _, attempt in
-                guard let operation = entries.first?.contents as? SynchronizeChatListFiltersOperation else {
+            }, run: { transaction, entries, carried, attempt in
+                let syncEntries = entries.filter { $0.contents is SynchronizeChatListFiltersOperation }
+                guard let operation = syncEntries.first?.contents as? SynchronizeChatListFiltersOperation else {
                     return .complete()
                 }
-                return synchronizeChatListFilters(transaction: transaction, accountPeerId: accountPeerId, postbox: postbox, network: network, operation: operation, once: attempt)
+                for entry in entries where !(entry.contents is SynchronizeChatListFiltersOperation) {
+                    let _ = transaction.operationLogRemoveEntry(peerId: entry.peerId, tag: OperationLogTags.SynchronizeChatListFilters, tagLocalIndex: entry.tagLocalIndex)
+                }
+                carried.narrow(to: syncEntries.map(\.tagLocalIndex))
+                return synchronizeChatListFilters(transaction: transaction, accountPeerId: accountPeerId, postbox: postbox, network: network, operation: operation, channelStates: .channelMachine(stateManager), once: attempt)
                 |> map { _ -> Void in
                 }
             })).start()
@@ -1728,7 +1773,7 @@ func managedChatListFilters(postbox: Postbox, network: Network, accountPeerId: P
                 let signal = withTakenOperation(postbox: postbox, peerId: entry.peerId, tag: tag, tagLocalIndex: entry.tagLocalIndex, { transaction, entry -> Signal<Never, NoError> in
                     if let entry = entry {
                         if let operation = entry.contents as? SynchronizeChatListFiltersOperation {
-                            return synchronizeChatListFilters(transaction: transaction, accountPeerId: accountPeerId, postbox: postbox, network: network, operation: operation)
+                            return synchronizeChatListFilters(transaction: transaction, accountPeerId: accountPeerId, postbox: postbox, network: network, operation: operation, channelStates: .written)
                         } else {
                             assertionFailure()
                         }
@@ -1760,7 +1805,7 @@ func managedChatListFilters(postbox: Postbox, network: Network, accountPeerId: P
     }
 }
 
-func synchronizeChatListFilters(transaction: Transaction, accountPeerId: PeerId, postbox: Postbox, network: Network, operation: SynchronizeChatListFiltersOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Never, NoError> {
+func synchronizeChatListFilters(transaction: Transaction, accountPeerId: PeerId, postbox: Postbox, network: Network, operation: SynchronizeChatListFiltersOperation, channelStates: FolderChannelStates, once: SyncCoreOutboxAttempt? = nil) -> Signal<Never, NoError> {
     switch operation.content {
     case .sync:
         let settings = transaction.getPreferencesEntry(key: PreferencesKeys.chatListFilters)?.get(ChatListFiltersState.self) ?? ChatListFiltersState.default
@@ -1769,7 +1814,7 @@ func synchronizeChatListFilters(transaction: Transaction, accountPeerId: PeerId,
         let localDisplayTags = settings.displayTags
         let locallyKnownRemoteDisplayTags = settings.remoteDisplayTags ?? false
         
-        return requestChatListFilters(accountPeerId: accountPeerId, postbox: postbox, network: network, once: once)
+        return requestChatListFilters(accountPeerId: accountPeerId, postbox: postbox, network: network, channelStates: channelStates, once: once)
         |> `catch` { _ -> Signal<([ChatListFilter], Bool), NoError> in
             return .complete()
         }

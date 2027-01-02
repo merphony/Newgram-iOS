@@ -22,6 +22,11 @@ final class ProfileInfoCardView: UIView {
         enum Icon: Equatable {
             case qrCode
             case gift
+            /// A concealed value's eye (My Profile's phone number under the dust): the tap shows the value.
+            case reveal
+            /// A shown value's crossed eye: the tap hides it again.
+            case conceal
+            /// An action row's trailing picture (the encryption key's), part of the row's tap.
             case image(UIImage)
             /// An action row's leading icon, tinted by the caller (edit mode's rows, slice 3a Decision 9): centred on a
             /// 24 pt column at x 16, the text at x 56.
@@ -54,6 +59,8 @@ final class ProfileInfoCardView: UIView {
         /// An action row: one centred line, 52 pt.
         var isAction: Bool = false
         var handleSpoilers: Bool = false
+        /// The spoilers drawn as dust (My Profile's concealed phone number); off, a concealed spoiler is a gap.
+        var spoilerDust: Bool = false
         var hasTap: Bool = false
         var hasMenu: Bool = false
         var accessibilityLabel: String
@@ -153,7 +160,8 @@ final class ProfileInfoCardView: UIView {
     static let bottomPadding: CGFloat = 10.0
     static let labelLineHeight: CGFloat = 18.0
     static let valueLineHeight: CGFloat = 22.0
-    static let separatorHeight: CGFloat = 0.66
+    /// One display pixel, as a list's separators (0.66 pt was two pixels on a 3x screen, three where it straddled them).
+    static let separatorHeight: CGFloat = UIScreenPixel
     static let phoneCoverButtonSize: CGFloat = 44.0
 
     static func labelAttributes(color: UIColor) -> [NSAttributedString.Key: Any] {
@@ -408,6 +416,9 @@ final class ProfileInfoRowView: ContextControllerSourceView {
     /// The QR code's and the gift's icons, white, tinted with the card's icon colour.
     static let qrImage: UIImage? = generateTintedImage(image: UIImage(bundleImageName: "Settings/QrIcon"), color: .white)
     static let giftImage: UIImage? = generateTintedImage(image: UIImage(bundleImageName: "Premium/Gift"), color: .white)
+    /// The eye and the crossed eye (a concealed value's show and hide), white, tinted as the QR code.
+    static let revealImage: UIImage? = generateTintedImage(image: UIImage(bundleImageName: "Peer Info/ShowIcon"), color: .white)
+    static let concealImage: UIImage? = generateTintedImage(image: UIImage(bundleImageName: "Peer Info/HideIcon"), color: .white)
 
     private static let transparentContents: CGImage? = generateImage(CGSize(width: 1.0, height: 1.0), opaque: false, rotatedContext: { size, context in
         context.clear(CGRect(origin: CGPoint(), size: size))
@@ -658,7 +669,12 @@ final class ProfileInfoRowView: ContextControllerSourceView {
                 self.phoneCoverTapLocation = location
                 self.onTap?(self.rowId, self.extracted)
             } else if let spoiler = self.concealedSpoiler(at: location) {
-                spoiler.view.textNode.dustNode?.revealAtLocation(spoiler.point)
+                if self.row?.icon == .reveal {
+                    // A value the screen conceals: its eye's state decides, so the tap goes to the eye.
+                    self.iconTapped()
+                } else {
+                    spoiler.view.textNode.dustNode?.revealAtLocation(spoiler.point)
+                }
             } else if let link = self.link(at: location) {
                 self.onLink?(self.rowId, .tap, link.item, link.isExtra, link.textView, link.rects.first)
             } else if self.row?.hasTap == true {
@@ -891,7 +907,7 @@ final class ProfileInfoRowView: ContextControllerSourceView {
                 maximumNumberOfLines: maximumLines,
                 spoilerColor: row.phoneCover != nil ? (value.tintColors?.first ?? colors.value) : theme.list.itemPrimaryTextColor,
                 handleSpoilers: row.handleSpoilers || row.phoneCover != nil,
-                spoilerDust: row.phoneCover != nil,
+                spoilerDust: row.phoneCover != nil || row.spoilerDust,
                 displaysAsynchronously: false,
                 tintColors: value.tintColors
             )),
@@ -1202,6 +1218,10 @@ final class ProfileInfoRowView: ContextControllerSourceView {
                 }
             case .gift:
                 if let image = ProfileInfoRowView.giftImage {
+                    self.iconView.update(image: image, color: colors.icon, overlay: nil, transition: transition)
+                }
+            case .reveal, .conceal:
+                if let image = icon == .reveal ? ProfileInfoRowView.revealImage : ProfileInfoRowView.concealImage {
                     self.iconView.update(image: image, color: colors.icon, overlay: nil, transition: transition)
                 }
             case let .image(image), let .leading(image), let .leadingWide(image):

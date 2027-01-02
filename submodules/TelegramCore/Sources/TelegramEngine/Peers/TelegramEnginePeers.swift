@@ -43,9 +43,27 @@ public final class TelegramCollectibleItemInfo: Equatable {
     public let cryptoCurrency: String
     public let cryptoCurrencyAmount: Int64
     public let url: String
+    /// Whether the username may be assigned to the user's own bots (`bot_allowed`).
+    public let isBotAllowed: Bool
+    /// The colours of the username's card, compatible with gift backdrops.
+    public let backdrop: TelegramShareThemeBackdrop?
+    /// The peer the username is active on (`assigned_to`): only while it is publicly active there. An inactive
+    /// binding, and a username assigned to the wallet, have none.
+    public let assignedToPeerId: EnginePeer.Id?
+    /// The NFT's current owner, for display only (`owner_address`): an address, or a domain of the owner's (`.ton`, or
+    /// another `.t.me` than this one). Never compare it with a wallet address.
+    public let ownerAddress: String?
+    /// The NFT is on the user's wallet and the username is bound to it through TON DNS (`is_assigned_to_my_wallet`);
+    /// absent until a binding transaction is confirmed and indexed.
+    public let isAssignedToMyWallet: Bool
     
-    public init(subject: Subject, purchaseDate: Int32, currency: String, currencyAmount: Int64, cryptoCurrency: String, cryptoCurrencyAmount: Int64, url: String) {
+    public init(subject: Subject, purchaseDate: Int32, currency: String, currencyAmount: Int64, cryptoCurrency: String, cryptoCurrencyAmount: Int64, url: String, isBotAllowed: Bool, backdrop: TelegramShareThemeBackdrop?, assignedToPeerId: EnginePeer.Id?, ownerAddress: String?, isAssignedToMyWallet: Bool) {
         self.subject = subject
+        self.isBotAllowed = isBotAllowed
+        self.isAssignedToMyWallet = isAssignedToMyWallet
+        self.backdrop = backdrop
+        self.assignedToPeerId = assignedToPeerId
+        self.ownerAddress = ownerAddress
         self.purchaseDate = purchaseDate
         self.currency = currency
         self.currencyAmount = currencyAmount
@@ -79,7 +97,57 @@ public final class TelegramCollectibleItemInfo: Equatable {
         if lhs.url != rhs.url {
             return false
         }
+        if lhs.isBotAllowed != rhs.isBotAllowed {
+            return false
+        }
+        if lhs.backdrop != rhs.backdrop {
+            return false
+        }
+        if lhs.assignedToPeerId != rhs.assignedToPeerId {
+            return false
+        }
+        if lhs.ownerAddress != rhs.ownerAddress {
+            return false
+        }
+        if lhs.isAssignedToMyWallet != rhs.isAssignedToMyWallet {
+            return false
+        }
         return true
+    }
+}
+
+/// `fragment.getCollectibleInfo`; the peer the item is assigned to is stored from the result's chats and users.
+private func _internal_getCollectibleInfo(account: Account, collectible: Api.InputCollectible, subject: TelegramCollectibleItemInfo.Subject) -> Signal<TelegramCollectibleItemInfo?, NoError> {
+    let accountPeerId = account.peerId
+    return account.network.request(Api.functions.fragment.getCollectibleInfo(collectible: collectible))
+    |> map(Optional.init)
+    |> `catch` { _ -> Signal<Api.fragment.CollectibleInfo?, NoError> in
+        return .single(nil)
+    }
+    |> mapToSignal { result -> Signal<TelegramCollectibleItemInfo?, NoError> in
+        guard let result else {
+            return .single(nil)
+        }
+        switch result {
+        case let .collectibleInfo(data):
+            return account.postbox.transaction { transaction -> TelegramCollectibleItemInfo? in
+                updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: AccumulatedPeers(transaction: transaction, chats: data.chats, users: data.users))
+                return TelegramCollectibleItemInfo(
+                    subject: subject,
+                    purchaseDate: data.purchaseDate,
+                    currency: data.currency,
+                    currencyAmount: data.amount,
+                    cryptoCurrency: data.cryptoCurrency,
+                    cryptoCurrencyAmount: data.cryptoAmount,
+                    url: data.url,
+                    isBotAllowed: (data.flags & (1 << 0)) != 0,
+                    backdrop: data.backdrop.flatMap(TelegramShareThemeBackdrop.init(apiOption:)),
+                    assignedToPeerId: data.assignedTo?.peerId,
+                    ownerAddress: data.ownerAddress,
+                    isAssignedToMyWallet: (data.flags & (1 << 4)) != 0
+                )
+            }
+        }
     }
 }
 
@@ -172,6 +240,15 @@ public extension TelegramEngine {
         }
 
         public func addressNameAvailability(domain: AddressNameDomain, name: String) -> Signal<AddressNameAvailability, NoError> {
+            return self.addressNameAvailabilityResult(domain: domain, name: name)
+            |> map { availability in
+                if let availability = availability { return availability }
+                if case .theme = domain { return .available }
+                return .invalid
+            }
+        }
+
+        public func addressNameAvailabilityResult(domain: AddressNameDomain, name: String) -> Signal<AddressNameAvailability?, NoError> {
             return _internal_addressNameAvailability(account: self.account, domain: domain, name: name)
         }
 
@@ -348,6 +425,57 @@ public extension TelegramEngine {
             return _internal_communityParticipantJoinedChats(account: self.account, communityId: communityId, participantId: participantId)
         }
 
+        public func channelStatsContext(peerId: EnginePeer.Id) -> ChannelStatsContext {
+            return ChannelStatsContext(postbox: self.account.postbox, network: self.account.network, peerId: peerId)
+        }
+
+        public func groupStatsContext(peerId: EnginePeer.Id) -> GroupStatsContext {
+            return GroupStatsContext(postbox: self.account.postbox, network: self.account.network, accountPeerId: self.account.peerId, peerId: peerId)
+        }
+
+        public func peerView(id: EnginePeer.Id, updateData: Bool = false) -> Signal<EngineRawPeerView, NoError> {
+            return self.account.viewTracker.peerView(id, updateData: updateData)
+        }
+
+        public func loadedPeer(id: EnginePeer.Id) -> Signal<EnginePeer, NoError> {
+            return self.account.postbox.loadedPeerWithId(id) |> map(EnginePeer.init)
+        }
+
+        public func cachePeers(_ peers: [EngineRawPeer]) -> Signal<Void, NoError> {
+            return self.account.postbox.transaction { transaction in
+                updatePeersCustom(transaction: transaction, peers: peers, update: { _, updated in updated })
+            }
+        }
+
+        public func storedPeerView(id: EnginePeer.Id) -> Signal<EngineRawPeerView, NoError> {
+            return self.account.postbox.peerView(id: id)
+        }
+
+        public func storyStats(peerIds: Set<EnginePeer.Id>) -> Signal<[EnginePeer.Id: EnginePeerStoryStats], NoError> {
+            let key = PostboxViewKey.peerStoryStats(peerIds: peerIds)
+            return self.account.postbox.combinedView(keys: [key])
+            |> map { ($0.views[key] as? PeerStoryStatsView)?.storyStats ?? [:] }
+        }
+
+        public func presences(peerIds: Set<EnginePeer.Id>) -> Signal<[EnginePeer.Id: EngineRawPeerPresence], NoError> {
+            let key = PostboxViewKey.peerPresences(peerIds: peerIds)
+            return self.account.postbox.combinedView(keys: [key])
+            |> map { ($0.views[key] as? PeerPresencesView)?.presences ?? [:] }
+        }
+
+        public func associatedPeerIds(peerIds: Set<EnginePeer.Id>) -> Signal<[EnginePeer.Id: Set<EnginePeer.Id>], NoError> {
+            let key = PostboxViewKey.associatedPeerIds(peerIds: peerIds)
+            return self.account.postbox.combinedView(keys: [key])
+            |> map { view -> [EnginePeer.Id: Set<EnginePeer.Id>] in
+                guard let associations = view.views[key] as? AssociatedPeerIdsView else { return [:] }
+                return associations.associatedPeerIds.compactMapValues { ids in
+                    let chats = ids.filter { $0.namespace == Namespaces.Peer.SecretChat }
+                    return chats.isEmpty ? nil : chats
+                }
+            }
+            |> distinctUntilChanged
+        }
+
         public func createSecretChat(peerId: PeerId) -> Signal<PeerId, CreateSecretChatError> {
             return _internal_createSecretChat(account: self.account, peerId: peerId)
         }
@@ -412,7 +540,7 @@ public extension TelegramEngine {
             |> ignoreValues
         }
 
-        public func updateChannelSlowModeInteractively(peerId: PeerId, timeout: Int32?) -> Signal<Void, UpdateChannelSlowModeError> {
+        public func updateChannelSlowModeInteractively(peerId: PeerId, timeout: Int32?) -> Signal<Never, UpdateChatSettingError> {
             return _internal_updateChannelSlowModeInteractively(postbox: self.account.postbox, network: self.account.network, accountStateManager: self.account.stateManager, peerId: peerId, timeout: timeout)
         }
 
@@ -551,11 +679,11 @@ public extension TelegramEngine {
             return _internal_removeChannelMember(account: self.account, peerId: peerId, memberId: memberId, rights: rights)
         }
 
-        public func updateDefaultChannelMemberBannedRights(peerId: PeerId, rights: TelegramChatBannedRights) -> Signal<Never, NoError> {
+        public func updateDefaultChannelMemberBannedRights(peerId: PeerId, rights: TelegramChatBannedRights) -> Signal<Never, UpdateChatSettingError> {
             return _internal_updateDefaultChannelMemberBannedRights(account: self.account, peerId: peerId, rights: rights)
         }
         
-        public func updateChannelBoostsToUnlockRestrictions(peerId: PeerId, boosts: Int32) -> Signal<Never, NoError> {
+        public func updateChannelBoostsToUnlockRestrictions(peerId: PeerId, boosts: Int32) -> Signal<Never, UpdateChatSettingError> {
             return _internal_updateChannelBoostsToUnlockRestrictions(account: self.account, peerId: peerId, boosts: boosts)
         }
 
@@ -598,7 +726,7 @@ public extension TelegramEngine {
             }
         }
 
-        public func toggleShouldChannelMessagesSignatures(peerId: PeerId, signaturesEnabled: Bool, profilesEnabled: Bool) -> Signal<Void, NoError> {
+        public func toggleShouldChannelMessagesSignatures(peerId: PeerId, signaturesEnabled: Bool, profilesEnabled: Bool) -> Signal<Never, UpdateChatSettingError> {
             return _internal_toggleShouldChannelMessagesSignatures(account: self.account, peerId: peerId, signaturesEnabled: signaturesEnabled, profilesEnabled: profilesEnabled)
         }
 
@@ -614,7 +742,7 @@ public extension TelegramEngine {
             return _internal_toggleChannelJoinRequest(postbox: self.account.postbox, network: self.account.network, accountStateManager: self.account.stateManager, peerId: peerId, enabled: enabled, guardBotId: guardBotId, applyToInvites: applyToInvites, clearGuardBot: clearGuardBot)
         }
         
-        public func toggleAntiSpamProtection(peerId: PeerId, enabled: Bool) -> Signal<Void, NoError> {
+        public func toggleAntiSpamProtection(peerId: PeerId, enabled: Bool) -> Signal<Never, UpdateChatSettingError> {
             return _internal_toggleAntiSpamProtection(account: self.account, peerId: peerId, enabled: enabled)
         }
         
@@ -779,6 +907,13 @@ public extension TelegramEngine {
 
         public func updateRecentPeersEnabled(enabled: Bool) -> Signal<Void, NoError> {
             return _internal_updateRecentPeersEnabled(postbox: self.account.postbox, network: self.account.network, enabled: enabled)
+            |> filter { $0 != nil }
+            |> map { _ in () }
+        }
+
+        public func updateRecentPeersEnabledWithResult(enabled: Bool) -> Signal<Bool, NoError> {
+            return _internal_updateRecentPeersEnabled(postbox: self.account.postbox, network: self.account.network, enabled: enabled)
+            |> map { $0 ?? true }
         }
 
         public func addRecentlyUsedInlineBot(peerId: PeerId) -> Signal<Void, NoError> {
@@ -925,6 +1060,10 @@ public extension TelegramEngine {
 
         public func fetchAndUpdateCachedPeerData(peerId: PeerId, sourceMessageId: EngineMessage.Id? = nil) -> Signal<Bool, NoError> {
             return _internal_fetchAndUpdateCachedPeerData(accountPeerId: self.account.peerId, peerId: peerId, sourceMessageId: sourceMessageId, network: self.account.network, postbox: self.account.postbox)
+        }
+
+        public func fetchAndUpdateCachedPeerDataWithResult(peerId: EnginePeer.Id, sourceMessageId: EngineMessage.Id? = nil) -> Signal<EnginePeerDataRefreshResult, NoError> {
+            return _internal_fetchAndUpdateCachedPeerDataWithResult(accountPeerId: self.account.peerId, peerId: peerId, sourceMessageId: sourceMessageId, network: self.account.network, postbox: self.account.postbox, preserveChannelOnFailure: true)
         }
 
         public func toggleItemPinned(location: TogglePeerChatPinnedLocation, itemId: PinnedItemId) -> Signal<TogglePeerChatPinnedResult, NoError> {
@@ -1418,6 +1557,38 @@ public extension TelegramEngine {
             |> ignoreValues
         }
         
+        public func resetAllPeerNotificationSettings(to settings: EnginePeer.NotificationSettings) -> Signal<Never, NoError> {
+            let value = settings._asNotificationSettings()
+            return self.account.postbox.transaction { transaction in
+                transaction.updateCurrentPeerNotificationSettings((transaction.getAllPeerNotificationSettings() ?? [:]).mapValues { _ in value })
+                transaction.resetAllPeerNotificationSettings(value)
+            }
+            |> then(resetPeerNotificationSettings(network: self.account.network))
+            |> ignoreValues
+        }
+
+        public func returnFromArchive(peerId: EnginePeer.Id, threadId: Int64? = nil) -> Signal<Never, NoError> {
+            let status = self.account.postbox.transaction { transaction in
+                transaction.updatePeerCachedData(peerIds: [peerId]) { _, data in
+                    switch data {
+                    case let user as CachedUserData:
+                        return user.withUpdatedPeerStatusSettings(unarchivedStatus(user.peerStatusSettings, keepDetails: true))
+                    case let channel as CachedChannelData:
+                        return channel.withUpdatedPeerStatusSettings(unarchivedStatus(channel.peerStatusSettings, keepDetails: false))
+                    case let group as CachedGroupData:
+                        return group.withUpdatedPeerStatusSettings(unarchivedStatus(group.peerStatusSettings, keepDetails: false))
+                    default:
+                        return data
+                    }
+                }
+            }
+            return combineLatest([
+                self.updatePeersGroupIdInteractively(peerIds: [peerId], groupId: .root),
+                self.updatePeerMuteSetting(peerId: peerId, threadId: threadId, muteInterval: nil) |> ignoreValues,
+                status |> ignoreValues
+            ]) |> ignoreValues
+        }
+
         public func resetAllPeerNotificationSettings() -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 transaction.resetAllPeerNotificationSettings(TelegramPeerNotificationSettings.defaultSettings)
@@ -1455,7 +1626,7 @@ public extension TelegramEngine {
                 
                 transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: nil)
                 
-                _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular))
+                _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular), claim: .none)
             }
             |> ignoreValues
         }
@@ -1467,7 +1638,7 @@ public extension TelegramEngine {
                     
                     transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: nil)
                     
-                    _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular))
+                    _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular), claim: .none)
                 }
             }
             |> ignoreValues
@@ -1718,7 +1889,7 @@ public extension TelegramEngine {
             return _internal_reinstateNoPaidMessagesException(account: self.account, scopePeerId: scopePeerId, peerId: peerId)
         }
         
-        public func updateChannelPaidMessagesStars(peerId: EnginePeer.Id, stars: StarsAmount?, broadcastMessagesAllowed: Bool) -> Signal<Never, NoError> {
+        public func updateChannelPaidMessagesStars(peerId: EnginePeer.Id, stars: StarsAmount?, broadcastMessagesAllowed: Bool) -> Signal<Never, UpdateChatSettingError> {
             return _internal_updateChannelPaidMessagesStars(account: self.account, peerId: peerId, stars: stars, broadcastMessagesAllowed: broadcastMessagesAllowed)
         }
         
@@ -1844,55 +2015,20 @@ public extension TelegramEngine {
         }
         
         public func getCollectibleUsernameInfo(username: String) -> Signal<TelegramCollectibleItemInfo?, NoError> {
-            return self.account.network.request(Api.functions.fragment.getCollectibleInfo(collectible: .inputCollectibleUsername(.init(username: username))))
-            |> map(Optional.init)
-            |> `catch` { _ -> Signal<Api.fragment.CollectibleInfo?, NoError> in
-                return .single(nil)
-            }
-            |> map { result -> TelegramCollectibleItemInfo? in
-                guard let result else {
-                    return nil
-                }
-                switch result {
-                case let .collectibleInfo(collectibleInfoData):
-                    let (purchaseDate, currency, amount, cryptoCurrency, cryptoAmount, url) = (collectibleInfoData.purchaseDate, collectibleInfoData.currency, collectibleInfoData.amount, collectibleInfoData.cryptoCurrency, collectibleInfoData.cryptoAmount, collectibleInfoData.url)
-                    return TelegramCollectibleItemInfo(
-                        subject: .username(username),
-                        purchaseDate: purchaseDate,
-                        currency: currency,
-                        currencyAmount: amount,
-                        cryptoCurrency: cryptoCurrency,
-                        cryptoCurrencyAmount: cryptoAmount,
-                        url: url
-                    )
-                }
-            }
+            return _internal_getCollectibleInfo(account: self.account, collectible: .inputCollectibleUsername(.init(username: username)), subject: .username(username))
+        }
+        
+        /// Assigns a collectible username in the user's wallet to `peerId` (the account, a public channel or group it
+        /// administers, or one of its bots), where the server makes it active at once. For a bot, a username without
+        /// `bot_allowed` returns the permission's payment instead (`.wallet`), to send once and then assign again. `nil` asks for the transaction that binds the username's TON DNS domain to the user's wallet (`.wallet`): it
+        /// changes nothing by itself, the wallet sends it. `previousPeerId`, where it was assigned before, is reloaded so
+        /// that it drops the name.
+        public func assignCollectibleUsername(username: String, to peerId: EnginePeer.Id?, previousPeerId: EnginePeer.Id?) -> Signal<AssignCollectibleUsernameResult, AssignCollectibleUsernameError> {
+            return _internal_assignCollectibleUsername(account: self.account, username: username, peerId: peerId, previousPeerId: previousPeerId)
         }
         
         public func getCollectiblePhoneNumberInfo(phoneNumber: String) -> Signal<TelegramCollectibleItemInfo?, NoError> {
-            return self.account.network.request(Api.functions.fragment.getCollectibleInfo(collectible: .inputCollectiblePhone(.init(phone: phoneNumber))))
-            |> map(Optional.init)
-            |> `catch` { _ -> Signal<Api.fragment.CollectibleInfo?, NoError> in
-                return .single(nil)
-            }
-            |> map { result -> TelegramCollectibleItemInfo? in
-                guard let result else {
-                    return nil
-                }
-                switch result {
-                case let .collectibleInfo(collectibleInfoData):
-                    let (purchaseDate, currency, amount, cryptoCurrency, cryptoAmount, url) = (collectibleInfoData.purchaseDate, collectibleInfoData.currency, collectibleInfoData.amount, collectibleInfoData.cryptoCurrency, collectibleInfoData.cryptoAmount, collectibleInfoData.url)
-                    return TelegramCollectibleItemInfo(
-                        subject: .phoneNumber(phoneNumber),
-                        purchaseDate: purchaseDate,
-                        currency: currency,
-                        currencyAmount: amount,
-                        cryptoCurrency: cryptoCurrency,
-                        cryptoCurrencyAmount: cryptoAmount,
-                        url: url
-                    )
-                }
-            }
+            return _internal_getCollectibleInfo(account: self.account, collectible: .inputCollectiblePhone(.init(phone: phoneNumber)), subject: .phoneNumber(phoneNumber))
         }
         
         public func updateBotBiometricsState(peerId: EnginePeer.Id, update: @escaping (TelegramBotBiometricsState?) -> TelegramBotBiometricsState) {
@@ -1987,6 +2123,12 @@ public extension TelegramEngine {
             return _internal_getPossibleStarRefBotTargets(account: self.account)
         }
     }
+}
+
+func unarchivedStatus(_ status: PeerStatusSettings?, keepDetails: Bool) -> PeerStatusSettings {
+    var result = keepDetails ? status ?? PeerStatusSettings() : PeerStatusSettings(flags: status?.flags ?? [], managingBot: nil)
+    result.flags.subtract([.autoArchived, .canBlock, .canReport])
+    return result
 }
 
 public func _internal_decodeStoredChatInterfaceState(state: StoredPeerChatInterfaceState) -> OpaqueChatInterfaceState? {

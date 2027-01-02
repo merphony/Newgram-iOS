@@ -6,7 +6,13 @@ struct ClientBadgeTests {
 
     static func main() {
         let badges = AyuGramClientBadges()
-        expect(badges.badge(peerId: 1272887902) == "owner", "The owner seal is decided on the device")
+        badges.replacePeople([:])
+        expect(badges.badge(peerId: 1272887902) == nil, "Nobody is the owner without the list of the server")
+        badges.replacePeople([1272887902: NewgramPerson(uid: 1, isOwner: true), 8914323199: NewgramPerson(uid: 7, isOwner: false)])
+        let packedMember: Int64 = (2 << 35) | (8914323199 & 0xffffffff)
+        expect(badges.badge(peerId: 1272887902) == "owner", "The owner comes from the list")
+        expect(badges.badge(peerId: packedMember) == "member" && badges.person(peerId: packedMember)?.uid == 7, "A member with a large ID is found by its packed peer ID")
+        expect(badges.badge(peerId: 5, username: "NewgramDesktop") == "updates", "The channel of Newgram has its badge")
         expect(badges.badge(peerId: 42) == nil, "Other users get no badge")
         expect(badges.badge(peerId: -1) == nil && badges.badge(peerId: 0) == nil, "Invalid IDs get no badge")
 
@@ -22,12 +28,16 @@ struct ClientBadgeTests {
         badges.setSupporter(8914323197, badge: custom)
         let packed: Int64 = (2 << 35) | (8914323197 & 0xffffffff)
         expect(badges.badge(peerId: packed) == "supporter" && badges.supporterBadge(peerId: packed)?.symbol == "star.fill", "A supporter with a large ID is found by its packed peer ID")
-        expect(badges.badge(peerId: 1272887902) == "owner", "The owner seal wins over a supporter badge")
+        badges.setSupporter(1272887902, badge: custom)
+        expect(badges.badge(peerId: 1272887902) == "owner", "The owner wins over a supporter badge")
+        let shown = badges.generation(peerId: 8914323199)
+        badges.setPerson(nil, id: 8914323199)
+        expect(badges.badge(peerId: packedMember) == nil && badges.generation(peerId: 8914323199) == shown + 1, "A hidden badge disappears and the name is drawn again")
 
         badges.observe(peerId: 99, accountId: 7)
         badges.setForeground(true)
         badges.refresh()
         expect(badges.badge(peerId: 99) == nil, "Seeing a user never makes a request or grants a badge")
-        print("Local badges: owner seal and own account only, no network")
+        print("Badges: the owner, members and the channel, no network in this class")
     }
 }

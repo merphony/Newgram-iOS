@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import SGSimpleSettings
 
 /// What the server said about stored Cloud messages a regular-chat history fill did not get back, which it

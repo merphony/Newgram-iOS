@@ -293,7 +293,6 @@ public final class TelegramGlobalSettings {
     public let contactsWarning: Bool
     public let inAppNotificationSettings: InAppNotificationSettings
     public let privacySettings: AccountPrivacySettings?
-    public let unreadTrendingStickerPacks: Int
     public let archivedStickerPacks: [ArchivedStickerPackItem]?
     public let userLimits: EngineConfiguration.UserLimits
     public let bots: [AttachMenuBot]
@@ -318,7 +317,6 @@ public final class TelegramGlobalSettings {
         contactsWarning: Bool,
         inAppNotificationSettings: InAppNotificationSettings,
         privacySettings: AccountPrivacySettings?,
-        unreadTrendingStickerPacks: Int,
         archivedStickerPacks: [ArchivedStickerPackItem]?,
         userLimits: EngineConfiguration.UserLimits,
         bots: [AttachMenuBot],
@@ -342,7 +340,6 @@ public final class TelegramGlobalSettings {
         self.contactsWarning = contactsWarning
         self.inAppNotificationSettings = inAppNotificationSettings
         self.privacySettings = privacySettings
-        self.unreadTrendingStickerPacks = unreadTrendingStickerPacks
         self.archivedStickerPacks = archivedStickerPacks
         self.userLimits = userLimits
         self.bots = bots
@@ -450,6 +447,8 @@ public final class PeerInfoScreenData {
     public let starsState: StarsContext.State?
     public let tonState: StarsContext.State?
     public let walletBalance: Int64?
+    /// The staked part of one's own wallet (own profile only): the profile shows it added to the card's balance.
+    public let walletStaked: Int64?
     public let starsRevenueStatsState: StarsRevenueStats?
     public let starsRevenueStatsContext: StarsRevenueStatsContext?
     public let revenueStatsState: StarsRevenueStats?
@@ -531,6 +530,7 @@ public final class PeerInfoScreenData {
         businessConnectedBot: EnginePeer?,
         sharedMediaPeer: EnginePeer? = nil,
         walletBalance: Int64? = nil,
+        walletStaked: Int64? = nil,
         agentSettingsContext: AgentSettingsContext? = nil,
         agentState: AgentSettingsContext.State? = nil
     ) {
@@ -571,6 +571,7 @@ public final class PeerInfoScreenData {
         self.starsState = starsState
         self.tonState = tonState
         self.walletBalance = walletBalance
+        self.walletStaked = walletStaked
         self.starsRevenueStatsState = starsRevenueStatsState
         self.starsRevenueStatsContext = starsRevenueStatsContext
         self.revenueStatsState = revenueStatsState
@@ -1012,7 +1013,7 @@ public func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePe
         privacySettings,
         preferences,
         combineLatest(notificationExceptions, notificationsAuthorizationStatus.get(), notificationsWarningSuppressed.get(), contactsPermissionWarning(context: context)),
-        combineLatest(context.account.viewTracker.featuredStickerPacks(), archivedStickerPacks),
+        archivedStickerPacks,
         hasPassport,
         context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: PreferencesKeys.appConfiguration)),
         context.engine.notices.getServerProvidedSuggestions(),
@@ -1034,16 +1035,11 @@ public func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePe
         businessConnectedBot,
         walletBalance
     )
-    |> map { peerView, accountsAndPeers, accountSessions, privacySettings, sharedPreferences, notifications, stickerPacks, hasPassport, accountPreferences, suggestions, limits, hasPassword, isPowerSavingEnabled, hasStories, bots, personalChannel, starsState, tonState, businessConnectedBot, walletBalance -> PeerInfoScreenData in
+    |> map { peerView, accountsAndPeers, accountSessions, privacySettings, sharedPreferences, notifications, archivedStickerPacks, hasPassport, accountPreferences, suggestions, limits, hasPassword, isPowerSavingEnabled, hasStories, bots, personalChannel, starsState, tonState, businessConnectedBot, walletBalance -> PeerInfoScreenData in
         let (notificationExceptions, notificationsAuthorizationStatus, notificationsWarningSuppressed, contactsWarning) = notifications
-        let (featuredStickerPacks, archivedStickerPacks) = stickerPacks
         
         let proxySettings: ProxySettings = sharedPreferences.entries[SharedDataKeys.proxySettings]?.get(ProxySettings.self) ?? ProxySettings.defaultSettings
         let inAppNotificationSettings: InAppNotificationSettings = sharedPreferences.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? InAppNotificationSettings.defaultSettings
-        
-        let unreadTrendingStickerPacks = featuredStickerPacks.reduce(0, { count, item -> Int in
-            return item.unread ? count + 1 : count
-        })
         
         var enableQRLogin = false
         let appConfiguration = accountPreferences?.get(AppConfiguration.self)
@@ -1077,7 +1073,6 @@ public func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePe
             contactsWarning: contactsWarning,
             inAppNotificationSettings: inAppNotificationSettings,
             privacySettings: privacySettings,
-            unreadTrendingStickerPacks: unreadTrendingStickerPacks,
             archivedStickerPacks: archivedStickerPacks,
             userLimits: peer?.isPremium == true ? limits.1 : limits.0,
             bots: bots,
@@ -1606,6 +1601,36 @@ public func peerInfoScreenData(
                 walletBalance = .single(nil)
             }
 
+            let walletStaked: Signal<Int64?, NoError>
+            if isMyProfile, peerId == context.account.peerId, let walletContext = context.walletContext {
+                let staking = walletContext.staking
+                walletStaked = combineLatest(
+                    Signal<WalletStakingInfo?, NoError> { subscriber in
+                        let updates = staking.beginUpdates()
+                        let info = staking.info.start(next: { info in
+                            subscriber.putNext(info)
+                        })
+                        return ActionDisposable {
+                            updates.dispose()
+                            info.dispose()
+                        }
+                    }
+                    |> runOn(Queue.mainQueue()),
+                    context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.App())
+                    |> map { WalletConfiguration.with(appConfiguration: $0).isStakingAvailable }
+                    |> distinctUntilChanged
+                )
+                |> map { info, isAvailable -> Int64? in
+                    guard isAvailable, let staked = info?.staked, staked > 0 else {
+                        return nil
+                    }
+                    return staked
+                }
+                |> distinctUntilChanged
+            } else {
+                walletStaked = .single(nil)
+            }
+
             let forcedLinkedCommunityId = Atomic<EnginePeer.Id?>(value: nil)
             let _ = ayuGramProfileEntry(peerId: userPeerId)
             
@@ -1632,10 +1657,10 @@ public func peerInfoScreenData(
                 premiumGiftOptions,
                 webAppPermissions,
                 savedMusicContext.state,
-                combineLatest(businessConnectedBot, walletBalance, agentState)
+                combineLatest(businessConnectedBot, walletBalance, agentState, walletStaked)
             )
             |> mapToSignal { regDate, peerView, availablePanes, globalNotificationSettings, encryptionKeyFingerprint, status, hasStories, hasStoryArchive, recommendedBots, accountIsPremium, savedMessagesPeer, hasSavedMessagesChats, hasSavedMessages, hasSavedMessageTags, hasBotPreviewItems, personalChannel, privacySettings, starsRevenueContextAndState, revenueContextAndState, premiumGiftOptions, webAppPermissions, savedMusicState, businessConnectedBotAndWalletBalanceAndAgentState -> Signal<PeerInfoScreenData, NoError> in
-                let (businessConnectedBot, walletBalance, agentState) = businessConnectedBotAndWalletBalanceAndAgentState
+                let (businessConnectedBot, walletBalance, agentState, walletStaked) = businessConnectedBotAndWalletBalanceAndAgentState
                 var availablePanes = availablePanes
                 let ayuEntry = ayuGramProfileEntry(peerId: userPeerId, refresh: false)
                 let ayuHasFakeNfts = ayuEntry?.nfts.isEmpty == false
@@ -1733,7 +1758,6 @@ public func peerInfoScreenData(
                         contactsWarning: false,
                         inAppNotificationSettings: InAppNotificationSettings(playSounds: false, vibrate: false, displayPreviews: false, totalUnreadCountDisplayStyle: .filtered, totalUnreadCountDisplayCategory: .chats, totalUnreadCountIncludeTags: .all, displayNameOnLockscreen: false, displayNotificationsFromAllAccounts: false, customSound: nil),
                         privacySettings: privacySettings,
-                        unreadTrendingStickerPacks: 0,
                         archivedStickerPacks: nil,
                         userLimits: context.userLimits,
                         bots: [],
@@ -1826,6 +1850,7 @@ public func peerInfoScreenData(
                         businessConnectedBot: businessConnectedBot,
                         sharedMediaPeer: sharedMediaPeer,
                         walletBalance: walletBalance,
+                        walletStaked: walletStaked,
                         agentSettingsContext: agentSettingsContext,
                         agentState: agentState
                     )
@@ -2004,8 +2029,16 @@ public func peerInfoScreenData(
                     }
                     
                     if availablePanes != nil, let cachedData = peerView.cachedData as? CachedChannelData {
-                        if (cachedData.starGiftsCount ?? 0) > 0 || (profileGiftsState.count ?? 0) > 0 || forceHasGifts {
-                            availablePanes?.insert(.gifts, at: hasStories ? 1 : 0)
+                        if (cachedData.starGiftsCount ?? 0) > 0 || (profileGiftsState.count ?? 0) > 0 || forceHasGifts, var availablePanesValue = availablePanes {
+                            // A channel's Gifts tab follows Files: Posts, Media, Saved, Files, Gifts, Links, …
+                            // (after whichever of those the channel has). The main tab, below, still goes first.
+                            let precedingKeys: [PeerInfoPaneKey] = [.stories, .media, .savedMessages, .files]
+                            if let index = availablePanesValue.lastIndex(where: { precedingKeys.contains($0) }) {
+                                availablePanesValue.insert(.gifts, at: index + 1)
+                            } else {
+                                availablePanesValue.insert(.gifts, at: 0)
+                            }
+                            availablePanes = availablePanesValue
                         }
                     }
                 } else {

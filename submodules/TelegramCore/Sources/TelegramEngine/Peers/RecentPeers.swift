@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 internal import TelegramApi
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 
 public enum RecentPeers {
     case peers([Peer])
@@ -119,23 +119,23 @@ func _internal_removeRecentPeer(account: Account, peerId: PeerId) -> Signal<Void
     } |> switchToLatest
 }
 
-func _internal_updateRecentPeersEnabled(postbox: Postbox, network: Network, enabled: Bool) -> Signal<Void, NoError> {
-    return postbox.transaction { transaction -> Signal<Void, NoError> in
+func _internal_updateRecentPeersEnabled(postbox: Postbox, network: Network, enabled: Bool) -> Signal<Bool?, NoError> {
+    return postbox.transaction { transaction -> Signal<Bool?, NoError> in
         var currentValue = true
         if let entry = transaction.retrieveItemCacheEntry(id: cachedRecentPeersEntryId())?.get(CachedRecentPeers.self) {
             currentValue = entry.enabled
         }
         
         if currentValue == enabled {
-            return .complete()
+            return .single(nil)
         }
         
         return network.request(Api.functions.contacts.toggleTopPeers(enabled: enabled ? .boolTrue : .boolFalse))
         |> `catch` { _ -> Signal<Api.Bool, NoError> in
             return .single(.boolFalse)
         }
-        |> mapToSignal { _ -> Signal<Void, NoError> in
-            return postbox.transaction { transaction -> Void in
+        |> mapToSignal { result -> Signal<Bool?, NoError> in
+            return postbox.transaction { transaction -> Bool? in
                 if !enabled {
                     if let entry = CodableEntry(CachedRecentPeers(enabled: false, ids: [])) {
                         transaction.putItemCacheEntry(id: cachedRecentPeersEntryId(), entry: entry)
@@ -146,6 +146,8 @@ func _internal_updateRecentPeersEnabled(postbox: Postbox, network: Network, enab
                         transaction.putItemCacheEntry(id: cachedRecentPeersEntryId(), entry: codableEntry)
                     }
                 }
+                if case .boolTrue = result { return true }
+                return false
             }
         }
     } |> switchToLatest
@@ -190,7 +192,8 @@ private func storeRecentlyUsedInlineBots(postbox: Postbox, accountPeerId: PeerId
     return postbox.transaction { transaction -> Void in
         updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
         
-        let sortedPeersWithRating = peersWithRating.sorted(by: { $0.1 > $1.1 })
+        var seenPeerIds = Set<PeerId>()
+        let sortedPeersWithRating = peersWithRating.sorted(by: { $0.1 > $1.1 }).filter { seenPeerIds.insert($0.0).inserted }
         
         transaction.replaceOrderedItemListItems(collectionId: Namespaces.OrderedItemList.CloudRecentInlineBots, items: sortedPeersWithRating.compactMap { (peerId, rating) in
             if let entry = CodableEntry(RecentPeerItem(rating: rating)) {

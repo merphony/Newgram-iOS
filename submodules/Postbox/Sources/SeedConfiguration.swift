@@ -50,7 +50,9 @@ public final class SeedConfiguration {
     public let getGlobalNotificationSettings: (Transaction) -> PostboxGlobalNotificationSettings?
     public let defaultGlobalNotificationSettings: PostboxGlobalNotificationSettings
     public let mergeLocalMessageAttributes: (String, [MessageAttribute], inout [MessageAttribute]) -> Void
-    public let mergeMessageAttributes: ([MessageAttribute], inout [MessageAttribute]) -> Void
+    /// An update of a stored message: the stored attributes and text, the update's attributes to merge into, and its text
+    /// (what the update keeps of the stored attributes may depend on whether the text changed).
+    public let mergeMessageAttributes: (_ previous: [MessageAttribute], _ previousText: String, _ updated: inout [MessageAttribute], _ updatedText: String) -> Void
     public let decodeMessageThreadInfo: (CodableEntry) -> Message.AssociatedThreadInfo?
     public let decodeAutoremoveTimeout: (CachedPeerData) -> Int32?
     public let decodeDisplayPeerAsRegularChat: (CachedPeerData) -> Bool
@@ -108,7 +110,7 @@ public final class SeedConfiguration {
         chatMessagesNamespaces: Set<MessageId.Namespace>,
         getGlobalNotificationSettings: @escaping (Transaction) -> PostboxGlobalNotificationSettings?,
         defaultGlobalNotificationSettings: PostboxGlobalNotificationSettings,
-        mergeMessageAttributes: @escaping ([MessageAttribute], inout [MessageAttribute]) -> Void,
+        mergeMessageAttributes: @escaping (_ previous: [MessageAttribute], _ previousText: String, _ updated: inout [MessageAttribute], _ updatedText: String) -> Void,
         decodeMessageThreadInfo: @escaping (CodableEntry) -> Message.AssociatedThreadInfo?,
         decodeAutoremoveTimeout: @escaping (CachedPeerData) -> Int32?,
         decodeDisplayPeerAsRegularChat: @escaping (CachedPeerData) -> Bool,

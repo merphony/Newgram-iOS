@@ -1,7 +1,7 @@
 import Foundation
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 
 /// Subscribes this session to Telegram's Web Push (token type 10) with a subscription JSON
 /// (`endpoint`, `keys.p256dh`, `keys.auth`). A sideloaded AyuGram has no APNs key on

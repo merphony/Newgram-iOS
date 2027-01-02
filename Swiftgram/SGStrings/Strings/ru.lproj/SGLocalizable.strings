@@ -609,8 +609,9 @@
 "Ayu.SupporterTonAuto" = "Отправь %@ TON с комментарием %@. Подтверждается автоматически.";
 "Ayu.SupporterBotAuto" = "Твой личный счёт. Любая монета, подтверждается автоматически.";
 "Ayu.BadgeSupported" = "**%@** поддержал(а) разработку **AyuGram iOS**";
-"Ayu.BadgeResource" = "**%@** — официальный ресурс **AyuGram iOS**";
-"Ayu.BadgeDeveloper" = "**%@** — разработчик **AyuGram iOS**";
+"Ayu.BadgeResource" = "**%@** — официальный ресурс **Newgram**";
+"Ayu.BadgeDeveloper" = "**%@** — владелец **Newgram**";
+"Ayu.BadgeMember" = "**%@** пользуется **Newgram**";
 "Ayu.BadgeSquircle" = "Квадрат";
 "Ayu.BadgeCircle" = "Круг";
 "Ayu.BadgeSeal" = "Печать";

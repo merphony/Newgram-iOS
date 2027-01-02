@@ -15,6 +15,7 @@ import TopMessageReactions
 import GlassBackgroundComponent
 import ComponentFlow
 import ComponentDisplayAdapters
+import GlassControls
 
 private final class ChatMessageSelectionInputPanelNodeViewForOverlayContent: UIView, ChatInputPanelViewForOverlayContent {
     var reactionContextNode: ReactionContextNode?
@@ -690,8 +691,6 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
             }
             transition.updateFrame(view: button, frame: buttonFrame)
             button.update(theme: interfaceState.theme, preferClearGlass: interfaceState.preferredGlassType == .clear, size: buttonFrame.size, transition: ComponentTransition(transition))
-            
-            offset += buttonSize.width + spacing
         }
         
         if let reactionContextNode = self.reactionOverlayContainer.reactionContextNode, let tagButton {

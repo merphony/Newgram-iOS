@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 @testable import TelegramApi
 @testable import TelegramCore
 
@@ -36,6 +36,8 @@ struct ScriptedRequest {
     /// `firstMessageId`, unless it went out again) and the one that send's `invokeAfterMsg` named (0 for none).
     /// Marked as the launch lead (`NetworkEngineRequestOptions.isLaunchLead`; launch sync time, Part 3).
     var isLaunchLead: Bool = false
+    /// Its error policy (`shouldContinueAfterError`) gives up at the first server error (5xx).
+    var stopsAtServerErrors: Bool = false
     var firstMessageId: Int64 = 0
     var answeredMessageId: Int64 = 0
     var chainedToMessageId: Int64 = 0
@@ -60,7 +62,7 @@ struct ScriptedRequest {
 /// A fake engine whose one main session is the server: it records every request in order, answers
 /// from a per-test script and pushes updates through the real `NetworkEngineUpdateSink`.
 ///
-/// Threading follows the real engines. MtProtoKit completes requests and calls its sinks on MTProto's
+/// Threading follows the real engines. legacy transport completes requests and calls its sinks on MTProto's
 /// serial queue; the Rust engine on its session queue (`org.telegram.MTProtoRust.session`). Neither
 /// ever completes a request inside `add`, and `Network.request` does not hop: it calls
 /// `subscriber.putNext` on whatever thread `completed` runs, and callers `deliverOn` themselves. So
@@ -116,10 +118,6 @@ final class ScriptedServer: NetworkEngine, NetworkEngineSession, NetworkEngineRe
         func stop() {
         }
 
-        func movePendingRequests(to service: NetworkEngineRequestService, deadline: Double, completion: @escaping () -> Void) {
-            completion()
-        }
-
         /// Recorded; answered only when `ScriptedServer.onWorker` scripted an answer for its name. State
         /// sync uses a download session only for a preload history fill (`.download` source).
         func add(_ request: NetworkEngineRequest) -> Disposable {
@@ -131,7 +129,7 @@ final class ScriptedServer: NetworkEngine, NetworkEngineSession, NetworkEngineRe
         }
     }
 
-    let kind: NetworkEngineKind = .mtProtoKit
+    let kind: NetworkEngineKind = .rust
     let datacenterId: Int
     let engineQueue = Queue(name: "ScriptedServer.engine")
 
@@ -678,19 +676,6 @@ final class ScriptedServer: NetworkEngine, NetworkEngineSession, NetworkEngineRe
     func stop() {
     }
 
-    /// Only a live engine switch calls this (macOS `SwitchingNetworkEngine`); held requests move as
-    /// if added to `service`.
-    func movePendingRequests(to service: NetworkEngineRequestService, deadline: Double, completion: @escaping () -> Void) {
-        self.engineQueue.justDispatch {
-            let moved = self.held
-            self.held.removeAll()
-            for entry in moved {
-                let _ = service.add(entry.request)
-            }
-            completion()
-        }
-    }
-
     // MARK: - NetworkEngineRequestService
 
     func add(_ request: NetworkEngineRequest) -> Disposable {
@@ -699,6 +684,7 @@ final class ScriptedServer: NetworkEngine, NetworkEngineSession, NetworkEngineRe
         let index = self.log.count
         var logged = ScriptedRequest(index: index, name: name, payload: request.payload, metadata: request.metadata, sentAt: self.now)
         logged.isLaunchLead = request.options.isLaunchLead
+        logged.stopsAtServerErrors = !request.shouldContinueAfterError(NetworkEngineErrorContext(floodWaitSeconds: 0, floodWaitErrorText: nil, internalServerErrorCount: 1))
         logged.round = self.roundsReleasedValue + 1
         self.lastActivityAt = logged.sentAt
         self.log.append(logged)

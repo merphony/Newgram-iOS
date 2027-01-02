@@ -1,10 +1,17 @@
 import SGGTranslate
 import SGSimpleSettings
 import Foundation
-import MtProtoKit
+import NetworkPrimitives
 import SwiftSignalKit
 import Postbox
 internal import TelegramApi
+
+public enum EngineMessageRemovalRefusal: Equatable {
+    case deleteMessages(ids: [EngineMessage.Id])
+    case clearHistory(peerId: EnginePeer.Id, topMessageId: EngineMessage.Id?, minTimestamp: Int32?, maxTimestamp: Int32?)
+    case leaveGroup(peerId: EnginePeer.Id, topMessageId: EngineMessage.Id?)
+    case deleteGroup(peerId: EnginePeer.Id, topMessageId: EngineMessage.Id?)
+}
 
 public enum EngineOutgoingMessageContent {
     case text(String, [MessageTextEntity])
@@ -257,7 +264,12 @@ public extension TelegramEngine {
         }
 
         public func clearCloudDraftsInteractively() -> Signal<Void, NoError> {
-        	return _internal_clearCloudDraftsInteractively(postbox: self.account.postbox, network: self.account.network, accountPeerId: self.account.peerId)
+            return _internal_clearCloudDraftsInteractively(postbox: self.account.postbox, network: self.account.network, accountPeerId: self.account.peerId, retryFetch: true)
+            |> mapToSignal { _ -> Signal<Void, NoError> in .complete() }
+        }
+
+        public func clearCloudDraftsInteractivelyWithResult() -> Signal<Bool, NoError> {
+            return _internal_clearCloudDraftsInteractively(postbox: self.account.postbox, network: self.account.network, accountPeerId: self.account.peerId, retryFetch: false)
         }
 
         /// Explicit user action: Telegram readHistory is cumulative up to this ID.
@@ -404,6 +416,10 @@ public extension TelegramEngine {
 
         public func clearCallHistory(forEveryone: Bool) -> Signal<Never, ClearCallHistoryError> {
             return _internal_clearCallHistory(account: self.account, forEveryone: forEveryone)
+        }
+
+        public func messageRemovalRefusals() -> Signal<EngineMessageRemovalRefusal, NoError> {
+            return self.account.stateManager.messagesRemovedContext.refusals.signal()
         }
 
         public func deleteMessagesInteractively(messageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false) -> Signal<Void, NoError> {
@@ -1128,19 +1144,7 @@ public extension TelegramEngine {
         /// Sets one key of the message's local derived data, keeping its other keys; nil removes the key. (The variant
         /// below replaces all of it.)
         public func storeLocallyDerivedData(messageId: MessageId, key: String, value: CodableEntry?) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                transaction.updateMessage(messageId, update: { currentMessage in
-                    let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
-                    var data = currentMessage.derivedDataAttribute?.data ?? [:]
-                    data[key] = value
-                    var attributes = currentMessage.attributes.filter { !($0 is DerivedDataMessageAttribute) }
-                    if !data.isEmpty {
-                        attributes.append(DerivedDataMessageAttribute(data: data))
-                    }
-                    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
-                })
-            }
-            |> ignoreValues
+            return _internal_storeLocallyDerivedData(postbox: self.account.postbox, messageId: messageId, key: key, value: value)
         }
 
         public func storeLocallyDerivedData(messageId: MessageId, data: [String: CodableEntry]) -> Signal<Never, NoError> {
@@ -1323,6 +1327,49 @@ public extension TelegramEngine {
             }
         }
         
+        public func storedTailChatListView(groupId: EnginePeerGroupId, filterPredicate: EngineChatListFilterPredicate? = nil, count: Int, summaryComponents: EngineChatListEntrySummaryComponents) -> Signal<(EngineRawChatListView, EngineViewUpdateType), NoError> {
+            return self.account.postbox.tailChatListView(groupId: groupId, filterPredicate: filterPredicate, count: count, summaryComponents: summaryComponents)
+        }
+
+        public func communityChatListItemSummaries(communityIds: [EnginePeer.Id]) -> Signal<[EnginePeer.Id: CommunityChatListItemSummary], NoError> {
+            return TelegramCore.communityChatListItemSummaries(postbox: self.account.postbox, communityIds: communityIds)
+        }
+
+        public func tailChatListView(groupId: EnginePeerGroupId, filterPredicate: EngineChatListFilterPredicate? = nil, count: Int, shouldLoadCanMessagePeer: Bool = false) -> Signal<(EngineRawChatListView, EngineViewUpdateType), NoError> {
+            return self.account.viewTracker.tailChatListView(groupId: groupId, filterPredicate: filterPredicate, count: count, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
+        }
+
+        public func aroundChatListView(groupId: EnginePeerGroupId, filterPredicate: EngineChatListFilterPredicate? = nil, index: EngineChatListIndex, count: Int, shouldLoadCanMessagePeer: Bool = false) -> Signal<(EngineRawChatListView, EngineViewUpdateType), NoError> {
+            return self.account.viewTracker.aroundChatListView(groupId: groupId, filterPredicate: filterPredicate, index: index, count: count, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
+        }
+
+        public func chatListCounts(predicates: [EngineChatListFilterPredicate?]) -> Signal<[Int], NoError> {
+            return self.account.postbox.transaction { transaction in
+                predicates.map { $0.map(transaction.getChatCountMatchingPredicate) ?? 0 }
+            }
+        }
+
+        public func latestChatListHole(groupId: EnginePeerGroupId) -> Signal<EngineChatListHole?, NoError> {
+            let key = PostboxViewKey.allChatListHoles(groupId)
+            return self.account.postbox.combinedView(keys: [key])
+            |> map { ($0.views[key] as? AllChatListHolesView)?.latestHole }
+            |> distinctUntilChanged
+        }
+
+        public func completeChatListPeers(groupIds: [EnginePeerGroupId]) -> Signal<[EnginePeer]?, NoError> {
+            return self.account.postbox.transaction { transaction in
+                guard groupIds.allSatisfy({ transaction.allChatListHoles(groupId: $0).isEmpty }) else { return nil }
+                var seen = Set<EnginePeer.Id>()
+                return groupIds.flatMap { transaction.chatListGetAllPeerIds(groupId: $0) }.compactMap { id in
+                    seen.insert(id).inserted ? transaction.getPeer(id).map(EnginePeer.init) : nil
+                }
+            }
+        }
+
+        public func chatListPeerIds(groupId: EngineChatList.Group) -> Signal<[EnginePeer.Id], NoError> {
+            return self.account.postbox.transaction { $0.chatListGetAllPeerIds(groupId: groupId._asGroup()) }
+        }
+
         public func unreadChatListPeerIds(groupId: EngineChatList.Group, filterPredicate: ChatListFilterPredicate?) -> Signal<[EnginePeer.Id], NoError> {
             return self.account.postbox.transaction { transaction -> [EnginePeer.Id] in
                 return transaction.getUnreadChatListPeerIds(groupId: groupId._asGroup(), filterPredicate: filterPredicate, additionalFilter: nil, stopOnFirstMatch: false)
@@ -1994,6 +2041,10 @@ public extension TelegramEngine {
                                 if account.storyViewRefreshContext.contains(peerId: peerId, id: $0.key, request: request) { account.storyReactionContext.requireRefresh(for: storyId) }
                                 return false
                             }
+                            guard !account.stateManager.storyStarsInFlight.contains(storyId) else {
+                                account.stateManager.storyStarsInFlight.requireRefresh(storyId)
+                                return false
+                            }
                             return true
                         }
                         let accepted = account.storyViewRefreshContext.take(eligible, for: request)
@@ -2031,8 +2082,8 @@ public extension TelegramEngine {
             }
         }
         
-        public func uploadStory(target: Stories.PendingTarget, media: EngineStoryInputMedia, mediaAreas: [MediaArea], text: String, entities: [MessageTextEntity], pin: Bool, privacy: EngineStoryPrivacy, isForwardingDisabled: Bool, period: Int, randomId: Int64, forwardInfo: Stories.PendingForwardInfo?, folders: [Int64],  music: TelegramMediaFile?, uploadInfo: StoryUploadInfo? = nil) -> Signal<Int32, NoError> {
-            return _internal_uploadStory(account: self.account, target: target, media: media, mediaAreas: mediaAreas, text: text, entities: entities, pin: pin, privacy: privacy, isForwardingDisabled: isForwardingDisabled, period: period, randomId: randomId, forwardInfo: forwardInfo, folders: folders, music: music, uploadInfo: uploadInfo)
+        public func uploadStory(target: Stories.PendingTarget, media: EngineStoryInputMedia, mediaAreas: [MediaArea], text: String, entities: [MessageTextEntity], pin: Bool, privacy: EngineStoryPrivacy, isForwardingDisabled: Bool, period: Int, randomId: Int64, forwardInfo: Stories.PendingForwardInfo?, folders: [Int64],  music: TelegramMediaFile?, uploadInfo: StoryUploadInfo? = nil, price: Int64?) -> Signal<Int32, NoError> {
+            return _internal_uploadStory(account: self.account, target: target, media: media, mediaAreas: mediaAreas, text: text, entities: entities, pin: pin, privacy: privacy, isForwardingDisabled: isForwardingDisabled, period: period, randomId: randomId, forwardInfo: forwardInfo, folders: folders, music: music, uploadInfo: uploadInfo, price: price)
         }
         
         public func beginStoryLivestream(peerId: EnginePeer.Id, rtmp: Bool, privacy: EngineStoryPrivacy, isForwardingDisabled: Bool, messagesEnabled: Bool, sendPaidMessageStars: Int64?) -> Signal<EngineStoryItem?, NoError> {
@@ -2086,6 +2137,15 @@ public extension TelegramEngine {
             return _internal_editStory(account: self.account, peerId: peerId, id: id, media: media, mediaAreas: mediaAreas, text: text, entities: entities, privacy: privacy)
         }
         
+        /// The paid stories the server refused; each stays until it is removed.
+        public func refusedPaidStories() -> Signal<[Stories.RefusedItem], NoError> {
+            return _internal_refusedPaidStories(account: self.account)
+        }
+        
+        public func removeRefusedPaidStory(stableId: Int32) -> Signal<Never, NoError> {
+            return _internal_removeRefusedPaidStory(account: self.account, stableId: stableId)
+        }
+        
         public func editStoryPrivacy(id: Int32, privacy: EngineStoryPrivacy) -> Signal<Never, EditStoryPrivacyError> {
             return _internal_editStoryPrivacy(account: self.account, id: id, privacy: privacy)
         }
@@ -2122,8 +2182,19 @@ public extension TelegramEngine {
             return _internal_exportStoryLink(account: self.account, peerId: peerId, id: id)
         }
         
-        public func enableStoryStealthMode() -> Signal<Never, NoError> {
-            return _internal_enableStoryStealthMode(account: self.account)
+        /// Turns Stealth Mode on for free. Completes only when the server says that it is on.
+        public func enableStoryStealthMode() -> Signal<Never, StoryStealthModeError> {
+            return _internal_enableStoryStealthMode(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager)
+        }
+
+        /// Buys more minutes for `stars`, or joins the purchase that is running. It goes on when the signal is dropped.
+        public func buyStoryStealthMode(stars: Int64) -> Signal<Never, StoryStealthModeError> {
+            return self.account.storyStealthPurchase.buy(stars: stars)
+        }
+
+        /// The answer to the purchase that is running: an error, or nil for a success. Completes at once when none runs.
+        public func runningStoryStealthModePurchase() -> Signal<StoryStealthModeError?, NoError> {
+            return self.account.storyStealthPurchase.running()
         }
         
         public func setStoryReaction(peerId: EnginePeer.Id, id: Int32, reaction: MessageReaction.Reaction?) -> Signal<Never, NoError> {
@@ -2134,12 +2205,56 @@ public extension TelegramEngine {
             return _internal_setStoryReaction(account: self.account, peerId: peerId, id: id, reaction: reaction, knownPreviousReaction: .some(previousReaction))
         }
 
-        public func sendStoryStars(peerId: EnginePeer.Id, id: Int32, count: Int) -> Signal<Never, NoError> {
-            return _internal_sendStoryStars(account: self.account, peerId: peerId, id: id, count: count)
+        /// Gives Stars to a story. They are sent a few seconds after the last ones, and until then `undoStoryStars` takes
+        /// them back. Returns how many were added, fewer than `count` at the most one request can send. `privacy` is nil
+        /// unless the viewer chose one. Main queue, as the calls below.
+        public func addStoryStars(peerId: EnginePeer.Id, id: Int32, count: Int, privacy: TelegramPaidReactionPrivacy?) -> Int {
+            return Int(self.account.storyStarsContext.add(StoryId(peerId: peerId, id: id), count: Int32(clamping: count), privacy: privacy))
+        }
+        
+        /// Returns false when there is nothing to take back: the Stars are being sent, or were sent.
+        public func undoStoryStars(peerId: EnginePeer.Id, id: Int32) -> Bool {
+            return self.account.storyStarsContext.undo(StoryId(peerId: peerId, id: id))
+        }
+        
+        /// Sends the story's Stars now.
+        public func commitStoryStars(peerId: EnginePeer.Id, id: Int32) {
+            self.account.storyStarsContext.commit(StoryId(peerId: peerId, id: id))
+        }
+        
+        /// Sends every story's Stars now; completes when nothing is being sent.
+        public func commitAllStoryStars() -> Signal<Never, NoError> {
+            return self.account.storyStarsContext.commitAll()
+        }
+        
+        /// The Stars the story's counts do not have yet; nil until some were given.
+        public func pendingStoryStars(peerId: EnginePeer.Id, id: Int32) -> Signal<PendingStoryStars?, NoError> {
+            return self.account.storyStarsContext.pending(StoryId(peerId: peerId, id: id))
+        }
+        
+        /// The stories whose Stars the server refused.
+        public func storyStarsFailures() -> Signal<EngineStoryId, NoError> {
+            return self.account.storyStarsContext.failures
+        }
+        
+        /// Changes whose name this account's Stars to the story show, and makes that the default. `hasSent`: the story
+        /// already has Stars from this account. Main queue.
+        public func updateStoryStarsPrivacy(peerId: EnginePeer.Id, id: Int32, privacy: TelegramPaidReactionPrivacy, hasSent: Bool) -> Signal<Never, NoError> {
+            return self.account.storyStarsContext.updatePrivacy(StoryId(peerId: peerId, id: id), privacy, hasSent: hasSent)
+        }
+        
+        /// The stories this account paid for whose media is still on its way. They are not for sale again.
+        public func storiesAwaitingUnlock() -> Signal<Set<EngineStoryId>, NoError> {
+            return self.account.storyPurchaseContext.awaiting
         }
         
         public func getStory(peerId: EnginePeer.Id, id: Int32) -> Signal<EngineStoryItem?, NoError> {
             return _internal_getStoryById(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, peerId: peerId, id: id)
+        }
+        
+        /// The stories a list of Star transactions names. Main queue.
+        public func transactionStories() -> TransactionStoriesContext {
+            return TransactionStoriesContext(queue: .mainQueue(), accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network)
         }
         
         public func deleteBotPreviews(peerId: EnginePeer.Id, language: String?, media: [Media]) -> Signal<Never, NoError> {
@@ -2411,7 +2526,21 @@ public extension TelegramEngine {
             }
         }
         
+        public func prepareScheduledRichText(_ messages: [Message]) -> Signal<Void, NoError> {
+            let requests = messages.compactMap { message -> Signal<RichTextMessageAttribute?, NoError>? in
+                guard message.id.namespace == Namespaces.Message.ScheduledCloud,
+                      let rich = message.attributes.first(where: { $0 is RichTextMessageAttribute }) as? RichTextMessageAttribute,
+                      !(rich.fullInstantPage ?? rich.instantPage).isComplete else { return nil }
+                return self.requestFullRichText(id: message.id, scheduled: message)
+            }
+            return requests.isEmpty ? .single(()) : combineLatest(requests) |> map { _ in () }
+        }
+
         public func requestFullRichText(id: EngineMessage.Id) -> Signal<RichTextMessageAttribute?, NoError> {
+            return self.requestFullRichText(id: id, scheduled: nil)
+        }
+
+        private func requestFullRichText(id: EngineMessage.Id, scheduled: Message?) -> Signal<RichTextMessageAttribute?, NoError> {
             let account = self.account
             return self.account.postbox.transaction { transaction -> Api.InputPeer? in
                 return transaction.getPeer(id.peerId).flatMap(apiInputPeer)
@@ -2420,7 +2549,7 @@ public extension TelegramEngine {
                 guard let inputPeer else {
                     return .single(nil)
                 }
-                if id.namespace != Namespaces.Message.Cloud {
+                if id.namespace != (scheduled == nil ? Namespaces.Message.Cloud : Namespaces.Message.ScheduledCloud) {
                     return .single(nil)
                 }
                 return account.network.request(Api.functions.messages.getRichMessage(peer: inputPeer, id: id.id))
@@ -2433,22 +2562,22 @@ public extension TelegramEngine {
                         return .single(nil)
                     }
                     
-                    let messages: [Api.Message]
+                    let receivedMessages: [Api.Message]
                     let users: [Api.User]
                     let chats: [Api.Chat]
                     switch result {
                     case let .channelMessages(channelMessages):
-                        messages = channelMessages.messages
+                        receivedMessages = channelMessages.messages
                         users = channelMessages.users
                         chats = channelMessages.chats
                     case let .messages(messagesValue):
-                        messages = messagesValue.messages
+                        receivedMessages = messagesValue.messages
                         users = messagesValue.users
                         chats = messagesValue.chats
                     case .messagesNotModified:
                         return .single(nil)
                     case let .messagesSlice(messagesSlice):
-                        messages = messagesSlice.messages
+                        receivedMessages = messagesSlice.messages
                         users = messagesSlice.users
                         chats = messagesSlice.chats
                     }
@@ -2458,9 +2587,22 @@ public extension TelegramEngine {
                         if let peer = transaction.getPeer(id.peerId), peer.isForum {
                             peerIsForum = true
                         }
+                        let storeMessage: StoreMessage?
+                        if let scheduled {
+                            guard let current = transaction.getMessage(id), current.stableId == scheduled.stableId,
+                                  current.stableVersion == scheduled.stableVersion, current.timestamp == scheduled.timestamp else { return nil }
+                            storeMessage = receivedMessages.lazy.compactMap {
+                                StoreMessage(apiMessage: $0, accountPeerId: account.peerId, peerIsForum: peerIsForum)
+                            }.first { value in
+                                guard case let .Id(received) = value.id, received.peerId == id.peerId, received.id == id.id,
+                                      value.timestamp == scheduled.timestamp else { return false }
+                                return value.attributes.contains { ($0 as? RichTextMessageAttribute)?.instantPage.isComplete == true }
+                            }
+                        } else {
+                            storeMessage = receivedMessages.first.flatMap { StoreMessage(apiMessage: $0, accountPeerId: account.peerId, peerIsForum: peerIsForum) }
+                        }
                         updatePeers(transaction: transaction, accountPeerId: account.peerId, peers: AccumulatedPeers(chats: chats, users: users))
-                        
-                        if let apiMessage = messages.first, let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: account.peerId, peerIsForum: peerIsForum) {
+                        if let storeMessage {
                             transaction.updateMessage(id, update: { currentMessage in
                                 var storeForwardInfo: StoreMessageForwardInfo?
                                 if let forwardInfo = currentMessage.forwardInfo {

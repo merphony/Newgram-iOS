@@ -65,6 +65,19 @@ enum ChatListViewSpace: Hashable {
     }
 }
 
+/// Whether a chat shows as a regular chat rather than by its threads. A chat that is not thread based always does; a
+/// thread-based one does when its cached data says to view it as messages. Only thread-based chats read the cached
+/// data, so a filter's scan does not decode (and keep in `CachedPeerDataTable`'s cache) every user's and group's.
+private func resolvedDisplayAsRegularChat(postbox: PostboxImpl, peerId: PeerId, isThreadBased: Bool) -> Bool {
+    if !isThreadBased {
+        return true
+    }
+    if let cachedPeerData = postbox.cachedPeerDataTable.get(peerId), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
+        return true
+    }
+    return false
+}
+
 private func mappedChatListFilterPredicate(postbox: PostboxImpl, currentTransaction: Transaction, groupId: PeerGroupId, predicate: ChatListFilterPredicate) -> (ChatListIntermediateEntry) -> Bool {
     let globalNotificationSettings = postbox.getGlobalNotificationSettings(transaction: currentTransaction)
     return { entry in
@@ -73,14 +86,8 @@ private func mappedChatListFilterPredicate(postbox: PostboxImpl, currentTransact
             if let peer = postbox.peerTable.get(index.messageIndex.id.peerId) {
                 var isUnread: Bool
                 
-                var displayAsRegularChat = false
-                if let cachedPeerData = postbox.cachedPeerDataTable.get(peer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                    displayAsRegularChat = true
-                }
                 let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                if !isThreadBased {
-                    displayAsRegularChat = true
-                }
+                let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: peer.id, isThreadBased: isThreadBased)
                 if isThreadBased && !displayAsRegularChat {
                     isUnread = (postbox.peerThreadsSummaryTable.get(peerId: peer.id)?.effectiveUnreadCount ?? 0) > 0
                 } else {
@@ -365,22 +372,12 @@ private final class ChatListViewSpaceState {
             let resolvedUnpinnedAnchorIndex = min(unpinnedUpperBound, max(self.anchorIndex, unpinnedLowerBound))
             
             if lowerOrAtAnchorMessages.count < self.halfLimit || higherThanAnchorMessages.count < self.halfLimit {
-                func mapEntry(_ entry: ChatListIntermediateEntry, pinningIndex: UInt16?) -> MutableChatListEntry {
-                    switch entry {
-                    case let .message(index, messageIndex):
-                        var updatedIndex = index
-                        updatedIndex = ChatListIndex(pinningIndex: pinningIndex, messageIndex: index.messageIndex)
-                        return .IntermediateMessageEntry(index: updatedIndex, messageIndex: messageIndex)
-                    case let .hole(hole):
-                        return .HoleEntry(hole)
-                    }
-                }
-                
                 var loadedMessages: [MutableChatListEntry] = []
-                for i in 0 ..< peerIds.count {
-                    let peerId = peerIds[i]
-                    if let entry = postbox.chatListTable.getEntry(peerId: peerId, messageHistoryTable: postbox.messageHistoryTable, peerChatInterfaceStateTable: postbox.peerChatInterfaceStateTable) {
-                        loadedMessages.append(mapEntry(entry, pinningIndex: asPinned ? UInt16(i) : nil))
+                var loadedPeerIds = Set<PeerId>()
+                for (peerIndex, peerId) in peerIds.enumerated() where loadedPeerIds.insert(peerId).inserted {
+                    if case let .message(index, messageIndex)? = postbox.chatListTable.getEntry(peerId: peerId, messageHistoryTable: postbox.messageHistoryTable, peerChatInterfaceStateTable: postbox.peerChatInterfaceStateTable) {
+                        let updatedIndex = ChatListIndex(pinningIndex: asPinned ? UInt16(peerIndex) : nil, messageIndex: index.messageIndex)
+                        loadedMessages.append(.IntermediateMessageEntry(index: updatedIndex, messageIndex: messageIndex))
                     }
                 }
                 loadedMessages.sort(by: { $0.entryIndex < $1.entryIndex })
@@ -436,6 +433,7 @@ private final class ChatListViewSpaceState {
         var hasUpdates = false
         var hadRemovals = false
         var globalNotificationSettings: PostboxGlobalNotificationSettings?
+        var deferredPeerEntries: [PeerId: MutableChatListEntry] = [:]
         for (groupId, operations) in transaction.chatListOperations {
             inner: for operation in operations {
                 switch operation {
@@ -459,14 +457,8 @@ private final class ChatListViewSpaceState {
                                     globalNotificationSettings = globalNotificationSettingsValue
                                 }
                                 
-                                var displayAsRegularChat = false
-                                if let cachedPeerData = postbox.cachedPeerDataTable.get(peer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                                    displayAsRegularChat = true
-                                }
                                 let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                                if !isThreadBased {
-                                    displayAsRegularChat = true
-                                }
+                                let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: peer.id, isThreadBased: isThreadBased)
                                 
                                 let isRemovedFromTotalUnreadCount = resolvedIsRemovedFromTotalUnreadCount(globalSettings: globalNotificationSettingsValue, peer: peer, peerSettings: postbox.peerNotificationSettingsTable.getEffective(notificationsPeerId))
                                 
@@ -493,19 +485,10 @@ private final class ChatListViewSpaceState {
                             hadRemovals = true
                         }
                     case let .peers(peerIds, asPinned):
-                        if let peerIndex = peerIds.firstIndex(of: index.messageIndex.id.peerId) {
-                            var updatedIndex = index
-                            if asPinned {
-                                updatedIndex = ChatListIndex(pinningIndex: UInt16(peerIndex), messageIndex: index.messageIndex)
-                            }
-                            if self.add(entry: .IntermediateMessageEntry(index: updatedIndex, messageIndex: messageIndex)) {
-                                hasUpdates = true
-                            } else {
-                                hasUpdates = true
-                                hadRemovals = true
-                            }
-                        } else {
-                            continue inner
+                        let peerId = index.messageIndex.id.peerId
+                        if let peerIndex = peerIds.firstIndex(of: peerId) {
+                            let updatedIndex = ChatListIndex(pinningIndex: asPinned ? UInt16(peerIndex) : nil, messageIndex: index.messageIndex)
+                            deferredPeerEntries[peerId] = .IntermediateMessageEntry(index: updatedIndex, messageIndex: messageIndex)
                         }
                     }
                 case let .InsertHole(hole):
@@ -533,15 +516,10 @@ private final class ChatListViewSpaceState {
                                 }
                             }
                         }
-                    case let .peers(peerIds, asPinned):
+                    case .peers:
                         for index in indices {
-                            if let peerIndex = peerIds.firstIndex(of: index.messageIndex.id.peerId) {
-                                var updatedIndex = index
-                                if asPinned {
-                                    updatedIndex = ChatListIndex(pinningIndex: UInt16(peerIndex), messageIndex: index.messageIndex)
-                                }
-                                
-                                if self.orderedEntries.remove(index: MutableChatListEntryIndex(index: updatedIndex, isMessage: true)) {
+                            for entryIndex in self.orderedEntries.indicesForPeerId(index.messageIndex.id.peerId) ?? [] {
+                                if self.orderedEntries.remove(index: entryIndex) {
                                     hasUpdates = true
                                     hadRemovals = true
                                 }
@@ -563,6 +541,12 @@ private final class ChatListViewSpaceState {
                         break
                     }
                 }
+            }
+        }
+        for entry in deferredPeerEntries.values {
+            hasUpdates = true
+            if !self.add(entry: entry) {
+                hadRemovals = true
             }
         }
         
@@ -592,14 +576,8 @@ private final class ChatListViewSpaceState {
                 
                 let settingsChange = transaction.currentUpdatedPeerNotificationSettings[entryNotificationsPeerId]
                 if settingsChange != nil || transaction.updatedPeerThreadsSummaries.contains(entryNotificationsPeerId) || transaction.currentUpdatedCachedPeerData[entryNotificationsPeerId] != nil {
-                    var displayAsRegularChat = false
-                    if let cachedPeerData = postbox.cachedPeerDataTable.get(entryPeer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                        displayAsRegularChat = true
-                    }
                     let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(entryPeer, entryPeer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                    if !isThreadBased {
-                        displayAsRegularChat = true
-                    }
+                    let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: entryPeer.id, isThreadBased: isThreadBased)
                     
                     var isUnread: Bool
                     if isThreadBased && !displayAsRegularChat {
@@ -645,14 +623,8 @@ private final class ChatListViewSpaceState {
                     }
                     assert(Set(peers.map { $0.id }).count == peers.count)
                     
-                    var displayAsRegularChat = false
-                    if let cachedPeerData = postbox.cachedPeerDataTable.get(mainPeer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                        displayAsRegularChat = true
-                    }
                     let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(mainPeer, mainPeer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                    if !isThreadBased {
-                        displayAsRegularChat = true
-                    }
+                    let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: mainPeer.id, isThreadBased: isThreadBased)
                     
                     var isUnread: Bool
                     if isThreadBased && !displayAsRegularChat {
@@ -832,14 +804,8 @@ private final class ChatListViewSpaceState {
                 }
                 
                 if transaction.currentUpdatedMessageCounterStats.keys.contains(MessageCounterKey(peerId: entryPeer.id, threadId: nil, kind: filterCounterKind)) || transaction.currentUpdatedCachedPeerData[entryPeer.id] != nil {
-                    var displayAsRegularChat = false
-                    if let cachedPeerData = postbox.cachedPeerDataTable.get(entryPeer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                        displayAsRegularChat = true
-                    }
                     let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(entryPeer, entryPeer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                    if !isThreadBased {
-                        displayAsRegularChat = true
-                    }
+                    let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: entryPeer.id, isThreadBased: isThreadBased)
                     
                     var isUnread: Bool
                     if isThreadBased && !displayAsRegularChat {
@@ -891,14 +857,8 @@ private final class ChatListViewSpaceState {
                     }
                     assert(Set(peers.map { $0.id }).count == peers.count)
                     
-                    var displayAsRegularChat = false
-                    if let cachedPeerData = postbox.cachedPeerDataTable.get(mainPeer.id), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                        displayAsRegularChat = true
-                    }
                     let isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(mainPeer, mainPeer.associatedPeerId.flatMap(postbox.peerTable.get)).value
-                    if !isThreadBased {
-                        displayAsRegularChat = true
-                    }
+                    let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: mainPeer.id, isThreadBased: isThreadBased)
                     
                     var isUnread: Bool
                     if isThreadBased && !displayAsRegularChat {
@@ -962,19 +922,13 @@ private final class ChatListViewSpaceState {
                         }
                     }
 
-                    var displayAsRegularChat = false
-                    if let cachedPeerData = postbox.cachedPeerDataTable.get(entryData.index.messageIndex.id.peerId), postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedPeerData) {
-                        displayAsRegularChat = true
-                    }
                     let isThreadBased: Bool
                     if let peer = postbox.peerTable.get(entryData.index.messageIndex.id.peerId) {
                         isThreadBased = postbox.seedConfiguration.peerSummaryIsThreadBased(peer, peer.associatedPeerId.flatMap(postbox.peerTable.get)).value
                     } else {
                         isThreadBased = false
                     }
-                    if !isThreadBased {
-                        displayAsRegularChat = true
-                    }
+                    let displayAsRegularChat = resolvedDisplayAsRegularChat(postbox: postbox, peerId: entryData.index.messageIndex.id.peerId, isThreadBased: isThreadBased)
                     
                     var updatedReadState = entryData.readState
                     if isThreadBased, !displayAsRegularChat {
@@ -1753,7 +1707,7 @@ struct ChatListViewState {
                         messageCounters: messageCounterStats(postbox: postbox, peerId: index.messageIndex.id.peerId, threadId: nil, kinds: self.summaryComponents.counterKinds),
                         forumTopicData: forumTopicData,
                         topForumTopics: topForumTopics,
-                        hasFailedMessages: false,
+                        hasFailedMessages: postbox.messageHistoryFailedTable.contains(peerId: index.messageIndex.id.peerId),
                         isContact: postbox.contactsTable.isContact(peerId: index.messageIndex.id.peerId),
                         autoremoveTimeout: autoremoveTimeout,
                         storyStats: storyStats,

@@ -479,9 +479,12 @@ final class ChunkMediaPlayerDirectFetchSourceImpl: ChunkMediaPlayerSourceImpl {
     
     private var resolvedResourceSize: Int64?
     private var pendingSeek: (id: Int, position: Double)?
+    /// The stored file, kept open for every lookahead (one a loop): through the media box each read opened it again.
+    private let storedFile: MediaBoxStoredFile
     
     init(resource: ChunkMediaPlayerV2.SourceDescription.ResourceDescription) {
         self.resource = resource
+        self.storedFile = MediaBoxStoredFile(mediaBox: resource.postbox.mediaBox, id: resource.reference.resource.id)
         
         if resource.fetchAutomatically {
             self.completeFetchDisposable = fetchedMediaResource(
@@ -532,6 +535,7 @@ final class ChunkMediaPlayerDirectFetchSourceImpl: ChunkMediaPlayerSourceImpl {
         
         let resource = self.resource
         let resourceSize = self.resolvedResourceSize ?? Int64(resource.size)
+        let storedFile = self.storedFile
         
         let updateState: (FFMpegLookahead.State) -> Void = { [weak self] state in
             Queue.mainQueue().async {
@@ -631,11 +635,18 @@ final class ChunkMediaPlayerDirectFetchSourceImpl: ChunkMediaPlayerSourceImpl {
                 ).startStrict()
             },
             getDataInRange: { range, completion in
+                if let data = storedFile.data(in: range) {
+                    completion(data)
+                    return EmptyDisposable
+                }
                 return resource.postbox.mediaBox.resourceData(resource.reference.resource, size: resourceSize, in: range, mode: .complete).start(next: { result, isComplete in
                     completion(isComplete ? result : nil)
                 })
             },
             isDataCachedInRange: { range in
+                if storedFile.isStored {
+                    return true
+                }
                 return resource.postbox.mediaBox.internal_resourceDataIsCached(
                     id: resource.reference.resource.id,
                     size: resourceSize,

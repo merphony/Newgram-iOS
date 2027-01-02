@@ -2,7 +2,7 @@ import Foundation
 internal import TelegramApi
 import Postbox
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 
 public struct BlockedPeersContextState: Equatable {
     public var isLoadingMore: Bool
@@ -234,7 +234,7 @@ public final class BlockedPeersContext {
             guard let inputPeer = inputPeer else {
                 return .fail(.generic)
             }
-            return network.request(Api.functions.contacts.block(flags: flags, id: inputPeer))
+            return network.request(Api.functions.contacts.block(flags: flags, untilDate: nil, id: inputPeer))
             |> mapError { _ -> BlockedPeersContextAddError in
                 return .generic
             }

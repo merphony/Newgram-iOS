@@ -1,7 +1,7 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
-import MtProtoKit
+import NetworkPrimitives
 internal import TelegramApi
 
 final class AccountTaskManager {
@@ -375,16 +375,15 @@ final class AccountTaskManager {
                 // and an account without a configuration yet decide their engine from it.
                 let accountManager = self.accountManager
                 let accountId = self.accountId
-                let appVersion = self.appVersion
                 confirmed = { configuration in
                     // The Lean sync core's key, true and false, for a store of this account (or a login) that opens
                     // without a configuration (`LeanSyncCoreServerKeys`).
-                    let leanSyncCoreKey = updateLeanSyncCoreServerKey(accountManager: accountManager, accountId: accountId, enabled: leanSyncCoreKeyEnabled(appConfiguration: configuration))
-                    guard let rustDisabled = networkEngineServerFlag(appConfiguration: configuration) else {
-                        return leanSyncCoreKey
-                    }
-                    return leanSyncCoreKey
-                    |> then(updateNetworkEngineServerFlag(accountManager: accountManager, accountId: accountId, rustDisabled: rustDisabled, appVersion: appVersion))
+                    // The proved history index's killswitch, set or not, latched for the next launch's Postbox open
+                    // (`ProvedHistoryIndexKillswitch`); the proved history writes' likewise (`ProvedHistoryWritesSwitch.swift`).
+                    let serverKeys = updateLeanSyncCoreServerKey(accountManager: accountManager, accountId: accountId, variant: leanSyncCoreKeyVariant(appConfiguration: configuration))
+                    |> then(updateProvedHistoryIndexKillswitch(accountManager: accountManager, accountId: accountId, appConfiguration: configuration))
+                    |> then(updateProvedHistoryWritesKillswitch(accountManager: accountManager, accountId: accountId, appConfiguration: configuration))
+                    return serverKeys
                 }
             }
             return confirmed

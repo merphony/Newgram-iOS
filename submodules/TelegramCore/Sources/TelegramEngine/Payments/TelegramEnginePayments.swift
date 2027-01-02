@@ -70,7 +70,14 @@ public extension TelegramEngine {
         }
         
         public func fetchBotPaymentForm(source: BotPaymentInvoiceSource, themeParams: [String: Any]?) -> Signal<BotPaymentForm, BotPaymentFormRequestError> {
-            return _internal_fetchBotPaymentForm(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, source: source, themeParams: themeParams)
+            let account = self.account
+            return _internal_fetchBotPaymentForm(accountPeerId: account.peerId, postbox: account.postbox, network: account.network, source: source, themeParams: themeParams)
+            |> `catch` { error -> Signal<BotPaymentForm, BotPaymentFormRequestError> in
+                if case .alreadyPaid = error, case let .story(peerId, id) = source {
+                    account.storyPurchaseContext.purchased(StoryId(peerId: peerId, id: id))
+                }
+                return .fail(error)
+            }
         }
         
         public func validateBotPaymentForm(saveInfo: Bool, source: BotPaymentInvoiceSource, formInfo: BotPaymentRequestedInfo) -> Signal<BotPaymentValidatedFormInfo, ValidateBotPaymentFormError> {
@@ -224,6 +231,11 @@ public extension TelegramEngine {
             return _internal_checkCanSendStarGift(account: self.account, giftId: giftId)
         }
         
+        /// The gifts under the market's filters that are not on sale, a page at a time.
+        public func getUnlistedStarGifts(giftIds: [Int64], attributes: [ResaleGiftsContext.Attribute], offerable: Bool, offset: String, limit: Int32) -> Signal<UnlistedStarGiftsPage?, NoError> {
+            return _internal_getUnlistedStarGifts(account: self.account, giftIds: giftIds, attributes: attributes, offerable: offerable, offset: offset, limit: limit)
+        }
+
         public func getUniqueStarGift(slug: String) -> Signal<StarGift.UniqueGift, GetUniqueStarGiftError> {
             return _internal_getUniqueStarGift(account: self.account, slug: slug)
         }

@@ -1,5 +1,5 @@
 import Foundation
-import MtProtoKit
+import NetworkPrimitives
 import Postbox
 import SwiftSignalKit
 import TelegramApi
@@ -21,6 +21,12 @@ final class ReadMetricsContractTests: XCTestCase {
         logger.logToConsole = false
         return logger
     }()
+
+    // Reads none of the sync or index switches, so its eight minutes of real timers run on TelegramCoreTests only.
+    override func setUpWithError() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TELEGRAM_CORE_TESTS_VARIANT"] == "1", "runs on TelegramCoreTests only")
+        try super.setUpWithError()
+    }
 
     override func setUp() {
         super.setUp()

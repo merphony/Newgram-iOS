@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 
 // What crosses to the Lean core as content (`SyncCore.Handle`): the Swift objects behind its handles, and the
 // classification that turns today's update groups and answers into the core's inputs (the M2a plan's decision 7: the
@@ -39,12 +39,16 @@ final class SyncCoreGroupsBox {
     }
 }
 
-/// A getDifference answer, which the difference executor builds its final state from.
+/// A getDifference answer, which the difference executor builds its final state from, and when its request went out
+/// (`FetchedAnswerAge`'s clock): an edit recorded since then replaces a channel's carried top message before it is
+/// stored (`ChannelTooLongTopPolicy.storeCarriedMessage`).
 final class SyncCoreDifferenceBox {
     let difference: Api.updates.Difference
+    let sentAt: Double
 
-    init(difference: Api.updates.Difference) {
+    init(difference: Api.updates.Difference, sentAt: Double) {
         self.difference = difference
+        self.sentAt = sentAt
     }
 }
 
@@ -253,8 +257,8 @@ private func syncCoreState(_ state: Api.updates.State) -> SyncCoreAccountState {
 
 /// A getDifference answer as the core takes it: its kind and state, the raw answer as content. The message and update
 /// records stay empty: no row of `step` reads them.
-func syncCoreAnswer(_ difference: Api.updates.Difference) -> SyncCoreAnswer {
-    let content = SyncCoreDifferenceBox(difference: difference)
+func syncCoreAnswer(_ difference: Api.updates.Difference, sentAt: Double) -> SyncCoreAnswer {
+    let content = SyncCoreDifferenceBox(difference: difference, sentAt: sentAt)
     switch difference {
     case let .differenceEmpty(differenceEmptyData):
         return .differenceEmpty(date: syncCoreField(differenceEmptyData.date), seq: syncCoreField(differenceEmptyData.seq),

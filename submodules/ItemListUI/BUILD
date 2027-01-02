@@ -32,7 +32,6 @@ swift_library(
         "//submodules/AvatarNode",
         "//submodules/TelegramCore",
         "//submodules/ComponentFlow",
-        "//submodules/TelegramUI/Components/TabSelectorComponent",
         "//submodules/Components/ComponentDisplayAdapters",
         "//submodules/TelegramUI/Components/TextNodeWithEntities",
         "//submodules/TelegramUI/Components/ListItemComponentAdaptor",
@@ -40,6 +39,7 @@ swift_library(
         "//submodules/TelegramUI/Components/GlassControls",
         "//submodules/TelegramUI/Components/HorizontalTabsComponent",
         "//submodules/TelegramUI/Components/SideColumnLayout",
+        "//submodules/TelegramUI/Components/TabSelectorComponent",
     ],
     visibility = [
         "//visibility:public",
@@ -54,6 +54,10 @@ swift_library(
     ]),
     deps = [
         ":ItemListUI",
+        "//submodules/Display:Display",
+        "//submodules/TelegramPresentationData:TelegramPresentationData",
+        "//submodules/TelegramUI/Components/GlassBackgroundComponent",
+        "//submodules/TelegramUI/Components/HorizontalTabsComponent",
     ],
 )
 

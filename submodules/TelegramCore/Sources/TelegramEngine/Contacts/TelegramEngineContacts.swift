@@ -11,9 +11,13 @@ public extension TelegramEngine {
         }
 
         public func deleteContactPeerInteractively(peerId: PeerId) -> Signal<Never, NoError> {
+            return self.deleteContactPeerInteractivelyWithResult(peerId: peerId) |> ignoreValues
+        }
+
+        public func deleteContactPeerInteractivelyWithResult(peerId: EnginePeer.Id) -> Signal<Bool, NoError> {
             return _internal_deleteContactPeerInteractively(account: self.account, peerId: peerId)
         }
-        
+
         public func deleteContacts(peerIds: [PeerId]) -> Signal<Never, NoError> {
             return _internal_deleteContacts(account: self.account, peerIds: peerIds)
         }
@@ -148,6 +152,38 @@ public extension TelegramEngine {
                 } else {
                     return nil
                 }
+            }
+        }
+
+        /// Every device contact each user was imported from, the one `findLocalContactIdentifiers` names first, after
+        /// each contact sync that changed them (a device contact deleted and saved again gets a new identifier), so
+        /// that what the app donated to the system can follow the contact. Nothing before the first sync: contact sync
+        /// runs in the app only, after the account's catch-up.
+        public func localContactIdentifierUpdates() -> Signal<[EnginePeer.Id: [String]], NoError> {
+            return deviceContactLocalIdentifierUpdates(
+                postbox: self.account.postbox,
+                index: self.account.deviceContactLocalIdentifierIndex,
+                importRecordsUpdated: self.account.contactSyncManager.importRecordsUpdated.signal()
+            )
+        }
+
+        /// The device contact each peer was imported from by contact sync (its `CNContact`
+        /// identifier), for the peers that have one: the reverse of `findPeerByLocalContactIdentifier`.
+        /// Read from the account's index, which scans the import records only after they change.
+        public func findLocalContactIdentifiers(peerIds: [EnginePeer.Id]) -> Signal<[EnginePeer.Id: String], NoError> {
+            if peerIds.isEmpty {
+                return .single([:])
+            }
+            let index = self.account.deviceContactLocalIdentifierIndex
+            return self.account.postbox.transaction { transaction -> [EnginePeer.Id: String] in
+                let localIdentifiers = index.localIdentifiers(transaction: transaction)
+                var result: [EnginePeer.Id: String] = [:]
+                for peerId in peerIds {
+                    if let localIdentifier = localIdentifiers[peerId] {
+                        result[peerId] = localIdentifier
+                    }
+                }
+                return result
             }
         }
     }

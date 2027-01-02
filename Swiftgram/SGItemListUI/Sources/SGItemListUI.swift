@@ -10,7 +10,7 @@ import Display
 import SwiftSignalKit
 import Postbox
 import TelegramCore
-import MtProtoKit
+import NetworkPrimitives
 import MessageUI
 import TelegramPresentationData
 import TelegramUIPreferences

@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 /// Read states: inbox and outbox maxima, read-state resets, unread marks, unseen-tag summaries, read message contents
@@ -153,5 +153,9 @@ extension ReplayContext {
     
     func applyUpdateReadFeed(_ filterId: Int32, _ maxPosition: EngineFeedPosition) {
         applyFeedReadState(transaction: transaction, filterId: filterId, maxPosition: maxPosition)
+    }
+
+    func applyUpdateFeedSettings(_ settings: EngineFeedSettings) {
+        storeFeedSettings(transaction: transaction, settings)
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 private func peerIdsFromUpdateGroups(_ groups: [UpdateGroup]) -> Set<PeerId> {
@@ -155,9 +155,9 @@ private func loadOnlyPeerIdsFromUpdateGroups(_ groups: [UpdateGroup]) -> Set<Pee
 private func loadOnlyPeerIdsFromDifference(_ difference: Api.updates.Difference) -> Set<PeerId> {
     switch difference {
     case let .difference(differenceData):
-        return loadOnlyPeerIdsFromUpdates(differenceData.otherUpdates).union(differenceData.newMessages.compactMap(botInviteInviterId))
+        return loadOnlyPeerIdsFromUpdates(differenceData.otherUpdates).union(differenceData.newMessages.compactMap(botInviteInviterId)).union(channelTooLongCarriedMessagePeerIds(differenceData.otherUpdates))
     case let .differenceSlice(differenceSliceData):
-        return loadOnlyPeerIdsFromUpdates(differenceSliceData.otherUpdates).union(differenceSliceData.newMessages.compactMap(botInviteInviterId))
+        return loadOnlyPeerIdsFromUpdates(differenceSliceData.otherUpdates).union(differenceSliceData.newMessages.compactMap(botInviteInviterId)).union(channelTooLongCarriedMessagePeerIds(differenceSliceData.otherUpdates))
     case .differenceEmpty, .differenceTooLong:
         return Set()
     }
@@ -269,6 +269,22 @@ private func peerIdsFromDifference(_ difference: Api.updates.Difference) -> Set<
             break
     }
     
+    return peerIds
+}
+
+/// The peers the messages `updateChannelTooLong`s carry (layer 238's `last_message`) reference: the core path's app
+/// stores them with the difference (`ChannelTooLongTopPolicy.storeCarriedMessage`). Loaded, not required
+/// (`loadOnlyPeerIdsFromDifference`): one neither stored nor in the difference must not make the replay refuse it
+/// (`ReplayRejection.verify`), which polls again at once from the same pts, to the same refusal; the interpretation
+/// then leaves that message unstored (`applyChannelTooLong`), and its channel waits for its reset as one whose update
+/// carries none. Only the difference's: a pushed one is the channel machine's, which stores no carried message.
+private func channelTooLongCarriedMessagePeerIds(_ updates: [Api.Update]) -> Set<PeerId> {
+    var peerIds = Set<PeerId>()
+    for update in updates {
+        if case let .updateChannelTooLong(data) = update, let message = data.lastMessage {
+            peerIds.formUnion(apiMessagePeerIds(message))
+        }
+    }
     return peerIds
 }
 
@@ -433,7 +449,11 @@ private func shouldUseStoredPeerChatInfoForPeerWithoutValidInclusion(transaction
 /// in neither Postbox nor the batch's own chats and users (`ReplayRejection.verify`, which reads
 /// `AccountInitialState.peerIds`). `loadOnlyPeerIds` are loaded the same way, a channel's pts included, but a
 /// missing one does not refuse the batch.
-func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, loadOnlyPeerIds: Set<PeerId> = Set(), activeChannelIds: Set<PeerId>, referencedReplyMessageIds: ReferencedReplyMessageIds, referencedGeneralMessageIds: Set<MessageId>, peerIdsRequiringLocalChatState: Set<PeerId>, locallyGeneratedMessageTimestamps: [PeerId: [(MessageId.Namespace, Int32)]], storedStories: [StoryId: UpdatesStoredStory]) -> AccountMutableState {
+func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, loadOnlyPeerIds: Set<PeerId> = Set(), activeChannelIds: Set<PeerId>, referencedReplyMessageIds: ReferencedReplyMessageIds, referencedGeneralMessageIds: Set<MessageId>, peerIdsRequiringLocalChatState: Set<PeerId>, locallyGeneratedMessageTimestamps: [PeerId: [(MessageId.Namespace, Int32)]], storedStories: [StoryId: UpdatesStoredStory]) -> AccountMutableState? {
+    guard let storedState = transaction.getState() as? AuthorizedAccountState, let innerState = storedState.state else {
+        Logger.shared.log("State", "initial state skipped: stored account state is \(String(describing: transaction.getState()))")
+        return nil
+    }
     var peers: [PeerId: Peer] = [:]
     var channelStates: [PeerId: AccountStateChannelState] = [:]
 
@@ -527,13 +547,13 @@ func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, l
         }
     }
     
-    var state = AccountMutableState(initialState: AccountInitialState(state: (transaction.getState() as? AuthorizedAccountState)!.state!, peerIds: peerIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestamps, channelsToPollExplicitely: channelsToPollExplicitely), initialPeers: peers, initialReferencedReplyMessageIds: referencedReplyMessageIds, initialReferencedGeneralMessageIds: referencedGeneralMessageIds, initialStoredMessages: storedMessages, initialStoredStories: storedStories, initialReadInboxMaxIds: readInboxMaxIds, storedMessagesByPeerIdAndTimestamp: storedMessagesByPeerIdAndTimestamp, initialSentScheduledMessageIds: Set())
+    var state = AccountMutableState(initialState: AccountInitialState(state: innerState, peerIds: peerIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestamps, channelsToPollExplicitely: channelsToPollExplicitely), initialPeers: peers, initialReferencedReplyMessageIds: referencedReplyMessageIds, initialReferencedGeneralMessageIds: referencedGeneralMessageIds, initialStoredMessages: storedMessages, initialStoredStories: storedStories, initialReadInboxMaxIds: readInboxMaxIds, storedMessagesByPeerIdAndTimestamp: storedMessagesByPeerIdAndTimestamp, initialSentScheduledMessageIds: Set())
     state.pinnedItemsWriteMark = transaction.pinnedItemsServerWriteMark()
     return state
 }
 
-func initialStateWithUpdateGroups(postbox: Postbox, groups: [UpdateGroup]) -> Signal<AccountMutableState, NoError> {
-    return postbox.transaction { transaction -> AccountMutableState in
+func initialStateWithUpdateGroups(postbox: Postbox, groups: [UpdateGroup]) -> Signal<AccountMutableState?, NoError> {
+    return postbox.transaction { transaction -> AccountMutableState? in
         let peerIds = peerIdsFromUpdateGroups(groups)
         let activeChannelIds = activeChannelsFromUpdateGroups(groups)
         let associatedMessageIds = associatedMessageIdsFromUpdateGroups(groups)
@@ -543,8 +563,8 @@ func initialStateWithUpdateGroups(postbox: Postbox, groups: [UpdateGroup]) -> Si
     }
 }
 
-func initialStateWithDifference(postbox: Postbox, difference: Api.updates.Difference) -> Signal<AccountMutableState, NoError> {
-    return postbox.transaction { transaction -> AccountMutableState in
+func initialStateWithDifference(postbox: Postbox, difference: Api.updates.Difference) -> Signal<AccountMutableState?, NoError> {
+    return postbox.transaction { transaction -> AccountMutableState? in
         let peerIds = peerIdsFromDifference(difference)
         let activeChannelIds = activeChannelsFromDifference(difference)
         let associatedMessageIds = associatedMessageIdsFromDifference(difference)

@@ -1,5 +1,5 @@
 import Foundation
-import MtProtoKit
+import NetworkPrimitives
 internal import TelegramApi
 
 private let apiPrefix: String = {
@@ -271,7 +271,7 @@ public class BoxedMessage: NSObject {
 
 public class Serialization: NSObject, MTSerialization {
     public func currentLayer() -> UInt {
-        return 236
+        return 240
     }
     
     public func parseMessage(_ data: Data!) -> Any! {

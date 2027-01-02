@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 /// Stories.
@@ -21,5 +21,9 @@ extension UpdateInterpreter {
     
     mutating func applySentStoryReaction(_ updateSentStoryReactionData: Api.Update.Cons_updateSentStoryReaction) {
         updatedState.updateStorySentReaction(peerId: updateSentStoryReactionData.peer.peerId, id: updateSentStoryReactionData.storyId, reaction: updateSentStoryReactionData.reaction)
+    }
+    
+    mutating func applyStoryExtendedMedia(_ updateStoryExtendedMediaData: Api.Update.Cons_updateStoryExtendedMedia) {
+        updatedState.updateStoryExtendedMedia(peerId: updateStoryExtendedMediaData.peer.peerId, id: updateStoryExtendedMediaData.storyId, extendedMedia: updateStoryExtendedMediaData.extendedMedia)
     }
 }

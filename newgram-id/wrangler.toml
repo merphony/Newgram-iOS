@@ -1,0 +1,21 @@
+name = "newgram-id"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# The first account that signs in with this username becomes the owner, once and for good.
+OWNER_USERNAME = "ouiexq"
+
+# Requests carry account ids, so nothing is logged.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "REGISTRY"
+class_name = "Registry"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Registry"]

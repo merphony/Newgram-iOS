@@ -46,11 +46,11 @@ enum TruthApi {
         return .channel(.init(flags: flags, flags2: 1 << 17, id: id, accessHash: 1, title: "D\(id)", username: nil, photo: .chatPhotoEmpty, date: 1, restrictionReason: nil, adminRights: nil, bannedRights: nil, defaultBannedRights: nil, participantsCount: nil, usernames: nil, storiesMaxId: nil, color: nil, profileColor: nil, emojiStatus: nil, level: nil, subscriptionUntilDate: nil, botVerificationIcon: nil, sendPaidMessagesStars: nil, linkedMonoforumId: nil, linkedCommunityId: nil, pinnedMsgId: nil))
     }
 
-    /// A live story (decision 5): `storyItem#16a4b93c`, public, its media unsupported (as `StoryUpdateEventTests`'s). It
+    /// A live story (decision 5): `storyItem#53a1f8f1`, public, its media unsupported (as `StoryUpdateEventTests`'s). It
     /// expires far in the future: the world's dates are in 2023, and an expiry the app compared with the wall clock would
     /// make a seed depend on the day it runs; the world ends a story itself (`TruthStory.expired`).
     static func storyItem(_ story: TruthStory) -> Api.StoryItem {
-        return .storyItem(.init(flags: 1 << 7, id: story.id, date: story.date, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil))
+        return .storyItem(.init(flags: 1 << 7, id: story.id, date: story.date, fromId: nil, fwdFrom: nil, expireDate: Int32.max - 1, caption: nil, entities: nil, media: .messageMediaUnsupported, mediaAreas: nil, privacy: nil, views: nil, sentReaction: nil, albums: nil, music: nil, sentPaidReactionCount: nil, sentPaidReactionPrivacy: nil))
     }
 
     static func chats(_ world: TruthWorld) -> [Api.Chat] {
@@ -193,7 +193,7 @@ enum TruthApi {
         if media != nil {
             flags |= 1 << 9
         }
-        return .message(.init(flags: flags, flags2: 0, id: message.id, fromId: fromId, fromBoostsApplied: nil, fromRank: nil, peerId: self.peer(message.chat), savedPeerId: message.savedPeer.map { .peerUser(.init(userId: $0)) }, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: replyTo, date: message.date, message: message.text, media: media, replyMarkup: nil, entities: TruthApi.customEmojiEntities(message), views: nil, forwards: nil, replies: nil, editDate: message.editDate, postAuthor: nil, groupedId: nil, reactions: reactions, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
+        return .message(.init(flags: flags, flags2: 0, id: message.id, fromId: fromId, fromBoostsApplied: nil, fromRank: nil, peerId: self.peer(message.chat), savedPeerId: message.savedPeer.map { .peerUser(.init(userId: $0)) }, fwdFrom: nil, viaBotId: nil, viaBusinessBotId: nil, guestchatViaFrom: nil, replyTo: replyTo, date: message.date, message: message.text, transcriptionTimestamps: nil, media: media, replyMarkup: nil, entities: TruthApi.customEmojiEntities(message), views: nil, forwards: nil, replies: nil, editDate: message.editDate, postAuthor: nil, groupedId: nil, reactions: reactions, restrictionReason: nil, ttlPeriod: nil, quickReplyShortcutId: nil, effect: nil, factcheck: nil, reportDeliveryUntilDate: nil, paidMessageStars: nil, suggestedPost: nil, scheduleRepeatPeriod: nil, summaryFromLanguage: nil, richMessage: nil))
     }
 
     /// Unread counters: a reacted message's reactions, one 👍 by its reactor, a recent reaction `unread` (flags.1) until

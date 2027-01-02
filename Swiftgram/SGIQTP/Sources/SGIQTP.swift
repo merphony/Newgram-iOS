@@ -2,7 +2,7 @@ import SGConfig
 import SGLogging
 import CryptoKit
 import Foundation
-import MtProtoKit
+import NetworkPrimitives
 import Postbox
 import Security
 import SwiftSignalKit

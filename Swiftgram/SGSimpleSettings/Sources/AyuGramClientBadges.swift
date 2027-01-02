@@ -1,7 +1,17 @@
 import Foundation
 
-/// AyuGram badges, decided on the device: the owner's seal and your own member
-/// badge on the account you are signed in with. Nothing is sent over the network.
+/// A user of Newgram, from the list that is common with the desktop client.
+public struct NewgramPerson: Codable, Equatable {
+    public var uid: Int32
+    public var isOwner: Bool
+
+    public init(uid: Int32, isOwner: Bool) {
+        self.uid = uid
+        self.isOwner = isOwner
+    }
+}
+
+/// Badges of Newgram users. This class only keeps them, `NewgramIdentity` loads the list.
 public struct AyuGramCustomBadge: Codable, Equatable {
     public var enabled: Bool = false
     public var symbol: String = "sparkles"
@@ -36,19 +46,27 @@ public enum AyuGramSupporterState: Equatable {
 public final class AyuGramClientBadges {
     public static let shared = AyuGramClientBadges()
     public static let didChange = Notification.Name("AyuGram.ClientBadges.didChange")
-    private static let ownerId: Int64 = 1272887902
-    private static let channels: [String: String] = ["ayugramiosupdates": "updates", "ayugramiospeek": "peek"]
+    private static let channels: [String: String] = ["newgramdesktop": "updates"]
     private let lock = NSLock()
     private var activeAccount: Int64?
     private var generations: [Int64: Int64] = [:]
     private var supporters: [Int64: AyuGramCustomBadge] = [:]
     private let cacheKey = "ayugram.badges.supporters"
+    private var people: [Int64: NewgramPerson] = [:]
+    private let peopleKey = "newgram.id.people"
 
     public init() {
         if let data = UserDefaults.standard.data(forKey: self.cacheKey), let stored = try? JSONDecoder().decode([String: AyuGramCustomBadge].self, from: data) {
             for (key, value) in stored {
                 if let id = Int64(key) {
                     self.supporters[id] = value
+                }
+            }
+        }
+        if let data = UserDefaults.standard.data(forKey: self.peopleKey), let stored = try? JSONDecoder().decode([String: NewgramPerson].self, from: data) {
+            for (key, value) in stored {
+                if let id = Int64(key) {
+                    self.people[id] = value
                 }
             }
         }
@@ -65,8 +83,10 @@ public final class AyuGramClientBadges {
     public func badge(peerId packed: Int64) -> String? {
         guard Self.valid(packed) else { return nil }
         let peerId = Self.raw(packed)
-        if peerId == Self.ownerId { return "owner" }
         lock.lock(); defer { lock.unlock() }
+        if let person = people[peerId] {
+            return person.isOwner ? "owner" : "member"
+        }
         return supporters[peerId] != nil ? "supporter" : nil
     }
 
@@ -80,6 +100,44 @@ public final class AyuGramClientBadges {
     public func supporterBadge(peerId: Int64) -> AyuGramCustomBadge? {
         lock.lock(); defer { lock.unlock() }
         return supporters[Self.raw(peerId)]
+    }
+
+    public func person(peerId packed: Int64) -> NewgramPerson? {
+        guard Self.valid(packed) else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return people[Self.raw(packed)]
+    }
+
+    public func replacePeople(_ updated: [Int64: NewgramPerson]) {
+        lock.lock()
+        var changed: [Int64] = []
+        for id in Set(people.keys).union(updated.keys) where people[id] != updated[id] {
+            changed.append(id)
+            generations[id, default: 0] += 1
+        }
+        people = updated
+        lock.unlock()
+        guard !changed.isEmpty else {
+            return
+        }
+        var stored: [String: NewgramPerson] = [:]
+        for (id, person) in updated {
+            stored[String(id)] = person
+        }
+        if let data = try? JSONEncoder().encode(stored) {
+            UserDefaults.standard.set(data, forKey: self.peopleKey)
+        }
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: Self.didChange, object: self, userInfo: ["peerIds": changed])
+        }
+    }
+
+    public func setPerson(_ person: NewgramPerson?, id: Int64) {
+        lock.lock()
+        var updated = people
+        lock.unlock()
+        updated[id] = person
+        self.replacePeople(updated)
     }
 
     public func generation(peerId: Int64) -> Int64 {

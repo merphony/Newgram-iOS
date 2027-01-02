@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 /// Messages outside the channel pts sequence (common-box, ephemeral, secret, scheduled and quick-reply
@@ -223,7 +223,7 @@ extension UpdateInterpreter {
     mutating func applyTranscribedAudio(_ updateTranscribedAudioData: Api.Update.Cons_updateTranscribedAudio) {
         let (flags, peer, msgId, transcriptionId, text) = (updateTranscribedAudioData.flags, updateTranscribedAudioData.peer, updateTranscribedAudioData.msgId, updateTranscribedAudioData.transcriptionId, updateTranscribedAudioData.text)
         let isPending = (flags & (1 << 0)) != 0
-        updatedState.updateAudioTranscription(messageId: MessageId(peerId: peer.peerId, namespace: Namespaces.Message.Cloud, id: msgId), id: transcriptionId, isPending: isPending, text: text)
+        updatedState.updateAudioTranscription(messageId: MessageId(peerId: peer.peerId, namespace: Namespaces.Message.Cloud, id: msgId), id: transcriptionId, isPending: isPending, text: text, timestamps: AudioTranscriptionMessageAttribute.timestamps(apiTimestamps: updateTranscribedAudioData.timestamps))
     }
     
     mutating func applyNewEncryptedMessage(_ updateNewEncryptedMessageData: Api.Update.Cons_updateNewEncryptedMessage) {

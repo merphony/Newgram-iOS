@@ -7,9 +7,14 @@ on:
         description: 'Publish the build as a GitHub release'
         type: boolean
         default: true
+      tested_run:
+        description: 'Publish the finished build of this run id instead of building again'
+        type: string
+        default: ''
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: newgram-ios
@@ -18,6 +23,7 @@ concurrency:
 jobs:
   build:
     name: Newgram
+    if: ${{ inputs.tested_run == '' }}
     # Set repository variable AYUGRAM_RUNNER to a larger macOS runner label if needed.
     runs-on: ${{ vars.AYUGRAM_RUNNER || 'xcode-27' }}
     timeout-minutes: 360
@@ -163,34 +169,46 @@ jobs:
             artifacts/Newgram-custom-unsigned.ipa
             artifacts/build-manifest.json
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14
 
       - name: Publish release
         if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ steps.manifest.outputs.build_number }}
-        run: |
-          set -euo pipefail
-          VERSION="$(python -c 'import json; print(json.load(open("versions.json"))["app"])')"
-          mkdir -p release
-          cp artifacts/Newgram-custom-unsigned.ipa "release/Newgram-custom-$BUILD.ipa"
-          python ci/ayugram_integrity.py "release/Newgram-custom-$BUILD.ipa" "$BUILD" > "release/Newgram-custom-$BUILD.integrity.json"
-          gh release create "build-$BUILD" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Newgram iOS $VERSION ($BUILD)" \
-            --notes "Unsigned IPA. Sign and install it with Sideloadly, AltStore, SideStore, ESign or Feather."
-          # update.json tells installed copies about the new build.
-          python - "$BUILD" "$VERSION" <<'PY' > update.b64
-          import base64, json, os, sys
-          build, version = sys.argv[1:]
-          link = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/build-{build}/Newgram-custom-{build}.ipa"
-          data = {"build": int(build), "version": f"{version} ({build})", "url": "https://t.me/NewgramDesktop", "ipa": {"standard": link, "custom": link}}
-          print(base64.b64encode((json.dumps(data, indent=2) + "\n").encode()).decode(), end="")
-          PY
-          SHA="$(gh api "repos/$GITHUB_REPOSITORY/contents/update.json?ref=main" --jq .sha)"
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/update.json" -f message="Newgram iOS build $BUILD" \
-            -f branch=main -f sha="$SHA" -f content="$(cat update.b64)" > /dev/null
+        run: bash ci/publish_release.sh artifacts "$BUILD"
 
       - name: Remove generated credential files
         if: ${{ always() }}
         run: python ci/ayugram_ci.py --source . --cleanup-only
+
+  publish-tested:
+    name: Publish a tested build
+    if: ${{ inputs.tested_run != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.tested_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          # Only a successful build of this very commit may go out.
+          STATE="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '.head_sha + " " + .conclusion')"
+          if [ "$STATE" != "$GITHUB_SHA success" ]; then
+            echo "::error::Run $RUN is not a successful build of this commit ($STATE)"
+            exit 1
+          fi
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern 'newgram-ios-*' --dir downloaded
+          DIRECTORY="$(echo downloaded/newgram-ios-*)"
+          test -s "$DIRECTORY/Newgram-custom-unsigned.ipa"
+          BUILD="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["build_number"])' "$DIRECTORY/build-manifest.json")"
+          bash ci/publish_release.sh "$DIRECTORY" "$BUILD"

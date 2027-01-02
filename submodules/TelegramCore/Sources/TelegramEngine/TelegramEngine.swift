@@ -3,6 +3,42 @@ import SwiftSignalKit
 import Postbox
 
 public final class TelegramEngine {
+    public static func setMediaMigrationDelay(_ delay: Double) {
+        MediaBox.migrationDelay = delay
+    }
+
+    public static func setEncryptsNewMediaByDefault(_ value: Bool) {
+        MediaBox.encryptsNewMediaByDefault = value
+    }
+
+    public static func migrateMediaDirectories(cleaning paths: [String], encrypting plainPaths: [String]) {
+        Queue.concurrentBackgroundQueue().after(MediaBox.migrationDelay) {
+            for path in paths {
+                _ = MediaBoxContent.removeUnreadableFiles(inDirectory: path)
+            }
+            for path in plainPaths {
+                _ = MediaBoxContent.encryptPlainFiles(inDirectory: path)
+            }
+        }
+    }
+
+    public static func waitForPendingWrites(until deadline: DispatchTime) {
+        let written = DispatchGroup()
+        for queue in [Postbox.sharedQueue, AccountManager<TelegramAccountManagerTypes>.sharedQueue] {
+            written.enter()
+            queue.async { queue.justDispatch { written.leave() } }
+        }
+        _ = written.wait(timeout: deadline)
+    }
+
+    public static func purgePlaintextMediaCopies() {
+        MediaBoxPlaintextLeaseStore.shared.purgeAll()
+    }
+
+    public func combinedView(keys: [EngineRawPostboxViewKey]) -> Signal<EngineRawCombinedView, NoError> {
+        return self.account.postbox.combinedView(keys: keys)
+    }
+
     public let account: Account
 
     public init(account: Account) {
@@ -140,6 +176,10 @@ public extension TelegramEngineUnauthorized {
 
         init(account: UnauthorizedAccount) {
             self.account = account
+        }
+
+        public func clearCaches() {
+            self.account.postbox.clearCaches()
         }
 
         public func storeResourceData(id: EngineMediaResource.Id, data: Data, synchronous: Bool = false) {

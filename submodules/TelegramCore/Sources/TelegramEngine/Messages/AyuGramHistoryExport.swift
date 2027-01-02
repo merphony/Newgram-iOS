@@ -3,7 +3,7 @@ import Postbox
 import SGSimpleSettings
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 
 /// One page of a chat's history straight from the server, newest first: up to `limit` messages
 /// older than `offsetId` (0 starts from the newest). `totalCount` is the server's count for the

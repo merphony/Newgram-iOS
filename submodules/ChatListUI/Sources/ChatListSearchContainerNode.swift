@@ -861,7 +861,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             filtersInsets.bottom = max(8.0, filtersInsets.bottom)
         }
         if self.stateValue.selectedMessageIds != nil {
-            filtersInsets.bottom += 48.0
+            // The bar stacks above the selection panel's buttons.
+            filtersInsets.bottom = ChatListSearchMessageSelectionPanelNode.stackedBottomInset(layout: layout, restingBottomInset: filtersInsets.bottom)
         }
         // TODO(swiftgram): too high if used from top bar
         if !SGSimpleSettings.shared.showTabNames { filtersInsets.bottom += 16.0 }

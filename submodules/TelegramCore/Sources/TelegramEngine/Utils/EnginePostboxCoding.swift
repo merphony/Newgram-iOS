@@ -8,10 +8,24 @@ public typealias EngineAdaptedPostboxEncoder = AdaptedPostboxEncoder
 public typealias EngineItemCollectionId = ItemCollectionId
 public typealias EngineStoryId = StoryId
 public typealias EngineFetchResourceSourceType = FetchResourceSourceType
+public typealias EngineRawMediaBox = MediaBox
+public typealias EngineMediaBoxFileReader = MediaBoxFileReader
+public typealias EngineMediaBoxAppendWriter = MediaBoxAppendWriter
+public typealias EngineMediaBoxPlaintextLease = MediaBoxPlaintextLease
+public typealias EngineMediaBoxPlaintextLeaseStore = MediaBoxPlaintextLeaseStore
+public typealias EngineMediaBoxContent = MediaBoxContent
 public typealias EngineMediaBoxFetchPriority = MediaBoxFetchPriority
 public typealias EngineFetchResourceError = FetchResourceError
 public typealias EngineCodableEntry = CodableEntry
 public typealias EngineNoticeEntryKey = NoticeEntryKey
+public typealias EngineChatListFilterPredicate = ChatListFilterPredicate
+public typealias EngineChatListEntrySummaryComponents = ChatListEntrySummaryComponents
+public typealias EngineChatListEntry = ChatListEntry
+public typealias EngineChatListHole = ChatListHole
+public typealias EngineRawChatListView = ChatListView
+public typealias EngineCombinedPeerReadState = CombinedPeerReadState
+public typealias EnginePinnedItemId = PinnedItemId
+public typealias EngineStoredPeerChatInterfaceState = StoredPeerChatInterfaceState
 public typealias EngineChatListIndex = ChatListIndex
 public typealias EngineTempBoxFile = TempBoxFile
 public typealias EngineItemCollectionItemIndex = ItemCollectionItemIndex
@@ -37,6 +51,11 @@ public typealias EngineRawItemCollectionInfoEntry = ItemCollectionInfoEntry
 public typealias EngineRawItemCollectionItem = ItemCollectionItem
 public typealias EngineRawMedia = Media
 public typealias EngineRawMessage = Message
+public typealias EngineRawRenderedPeer = RenderedPeer
+public typealias EnginePeerAndThreadId = PeerAndThreadId
+public typealias EnginePeerIndexNameRepresentation = PeerIndexNameRepresentation
+public typealias EngineRawPeerPresencesView = PeerPresencesView
+public typealias EngineRawPeerStoryStatsView = PeerStoryStatsView
 public typealias EngineRawPeer = Peer
 public typealias EngineRawMediaResource = MediaResource
 public typealias EngineRawMediaResourceId = MediaResourceId
@@ -47,6 +66,8 @@ public typealias EngineCachedMediaRepresentationKeepDuration = CachedMediaRepres
 public typealias EngineCachedPeerData = CachedPeerData
 public typealias EngineMessageHistoryThreadData = MessageHistoryThreadData
 public typealias EngineViewUpdateType = ViewUpdateType
+public typealias EngineRawPeerNotificationSettings = PeerNotificationSettings
+public typealias EngineRawGlobalNotificationSettings = PostboxGlobalNotificationSettings
 public typealias EngineRawPeerPresence = PeerPresence
 public typealias EnginePeerGroupId = PeerGroupId
 public typealias EngineChatLocationInput = ChatLocationInput
@@ -61,6 +82,17 @@ public typealias EngineRawMutableMessageHistoryEntryAttributes = MutableMessageH
 public typealias EngineMessageHistoryViewReadState = MessageHistoryViewReadState
 public typealias EngineMessageIdNamespaces = MessageIdNamespaces
 public typealias EngineHistoryViewInputAnchor = HistoryViewInputAnchor
+public typealias EngineRawPostboxView = PostboxView
+public typealias EngineRawCombinedView = CombinedView
+public typealias EngineRawMessagesView = MessagesView
+public typealias EngineRawPeerNotificationSettingsView = PeerNotificationSettingsView
+public typealias EngineRawStoryView = StoryView
+public typealias EngineRawStoryItemsView = StoryItemsView
+public typealias EngineRawStoryStatesView = StoryStatesView
+public typealias EngineStoredStoryPeerState = StoredStoryPeerState
+public typealias EngineRawAllChatListHolesView = AllChatListHolesView
+public typealias EngineRawMessageCounterStatsView = MessageCounterStatsView
+public typealias EngineRawTypingDraftsView = TypingDraftsView
 public typealias EngineRawPostboxViewKey = PostboxViewKey
 public typealias EngineRawPreferencesView = PreferencesView
 public typealias EngineRawOrderedItemListView = OrderedItemListView
@@ -89,4 +121,12 @@ public func enginePersistentHash32(_ string: String) -> Int32 {
 
 public func engineDeclareEncodable(_ type: Any.Type, f: @escaping (EnginePostboxDecoder) -> EnginePostboxCoding) {
     declareEncodable(type, f: f)
+}
+
+public func engineArePeerArraysEqual(_ lhs: [EngineRawPeer], _ rhs: [EngineRawPeer]) -> Bool {
+    return arePeerArraysEqual(lhs, rhs)
+}
+
+public func engineStringIndexTokens(_ string: String, transliteration: EngineStringIndexTokenTransliteration) -> [EngineDataBuffer] {
+    return stringIndexTokens(string, transliteration: transliteration)
 }

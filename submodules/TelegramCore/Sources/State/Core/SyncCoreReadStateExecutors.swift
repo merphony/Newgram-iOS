@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 
 // The read state's machine's executors on the core path (M6a, `docs/state-sync.md`, "The core path"). A slot is a chat
 // (Postbox's synchronize-read-state table: a push of the local read state, or a validation) or a thread of one (a forum
@@ -335,7 +335,7 @@ private func syncCoreSettleThreadRead(transaction: Transaction, peerId: PeerId, 
 extension AccountStateManager.Impl {
     /// `send`: the slot's request, sent once (`syncCorePeerReadPush`, `syncCorePeerReadValidation`,
     /// `syncCoreThreadReadPush`); its answer, or its error as the machine takes it, is fed back.
-    func syncCoreReadStateSend(_ host: SyncCoreHost, token: SyncCoreToken, slot: SyncCoreReadStateSlot, request: SyncCoreReadStateRequest) {
+    func syncCoreReadStateSend(_ host: any SyncCoreHosting, token: SyncCoreToken, slot: SyncCoreReadStateSlot, request: SyncCoreReadStateRequest) {
         let queue = self.queue
         let signal: Signal<SyncCoreReadStateAnswer, NoError>
         if let threadId = slot.threadId {
@@ -371,7 +371,7 @@ extension AccountStateManager.Impl {
     /// account reset committed since it was sent), as the old path's `validatePeerReadState`; a definite answer settles
     /// it, logged. A superseded commit, and a push turned into a validation, hand the slot's stored operation back to the
     /// machine.
-    func syncCoreReadStateCommit(_ host: SyncCoreHost, token: SyncCoreToken, plan: SyncCoreReadStatePlan) {
+    func syncCoreReadStateCommit(_ host: any SyncCoreHosting, token: SyncCoreToken, plan: SyncCoreReadStatePlan) {
         let queue = self.queue
         let key: SyncCoreReadStateKey
         let mark: UInt64

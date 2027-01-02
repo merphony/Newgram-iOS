@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import SGSimpleSettings
 
 /// Only a transient display copy is changed. The Postbox message retains its

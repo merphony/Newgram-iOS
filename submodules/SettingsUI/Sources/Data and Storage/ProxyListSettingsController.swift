@@ -8,7 +8,7 @@ import Display
 import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
-import MtProtoKit
+import NetworkPrimitives
 import ItemListUI
 import PresentationDataUtils
 import AccountContext
@@ -302,9 +302,7 @@ private func proxySettingsControllerEntries(theme: PresentationTheme, strings: P
     var entries: [ProxySettingsControllerEntry] = []
 
     entries.append(.enabled(theme, strings.ChatSettings_ConnectionType_UseProxy, proxySettings.enabled, proxySettings.servers.isEmpty))
-    // MARK: Swiftgram
-    entries.append(.localDNSToggle(theme, i18n("ProxySettings.UseSystemDNS", strings.baseLanguageCode), SGSimpleSettings.shared.localDNSForProxyHost))
-    entries.append(.localDNSNotice(theme, i18n("ProxySettings.UseSystemDNS.Notice", strings.baseLanguageCode)))
+    // MARK: Newgram: no "system DNS" switch here: the network engine of Telegram 13.5.2 resolves the proxy's address itself.
     entries.append(.serversHeader(theme, strings.SocksProxySetup_SavedProxies))
     entries.append(.addServer(theme, strings.SocksProxySetup_AddProxy, state.editing))
     var index = 0

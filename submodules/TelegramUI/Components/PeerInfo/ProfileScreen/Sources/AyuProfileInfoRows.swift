@@ -164,6 +164,10 @@ extension ProfileSnapshot {
             }
         }
         var rows: [ProfileInfoRow] = []
+        if peer.id.namespace == Namespaces.Peer.CloudUser, let person = AyuGramClientBadges.shared.person(peerId: peer.id.toInt64()) {
+            let role = person.isOwner ? (languageCode == "ru" ? "Владелец" : "Owner") : "NewGram"
+            rows.append(.ayuValue(key: "newgram", label: "Newgram", value: "\(role) · UID \(person.uid)", copy: "\(person.uid)"))
+        }
         if settings.showProfileId {
             let idText = ayuProfileIdText(peer)
             rows.append(.ayuValue(key: "id", label: "ID", value: idText, copy: idText))

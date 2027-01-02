@@ -9,7 +9,7 @@ def check_shared_profiles(source: Path, ci: Path):
     badges = source / 'Swiftgram/SGSimpleSettings/Sources/AyuGramClientBadges.swift'
     text = badges.read_text()
     for token in ['URLSession', 'URLRequest', 'URL(', 'http']:
-        assert token not in text, 'Badges are decided on the device and never use the network: ' + token
+        assert token not in text, 'Badges are only kept here, NewgramIdentity.swift loads them: ' + token
     tests = ci / 'tests/AyuGramClientBadgesTests.swift'
     binary = output / 'badge-tests'
     subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-warnings-as-errors', badges, tests, '-o', binary], check=True)

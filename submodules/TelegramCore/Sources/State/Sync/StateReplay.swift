@@ -2,7 +2,7 @@ import Foundation
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
-import MtProtoKit
+import NetworkPrimitives
 import EncryptionProvider
 
 func reactionGeneratedEvent(_ previousReactions: ReactionsMessageAttribute?, _ updatedReactions: ReactionsMessageAttribute?, message: Message, transaction: Transaction) -> (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)? {
@@ -143,6 +143,7 @@ func replayFinalState(
     removePossiblyDeliveredMessagesUniqueIds: [Int64: PeerId],
     policy: ReplayPolicy,
     storyReactionContext: StoryReactionContext? = nil,
+    storyStarsInFlight: StoryStarsInFlight? = nil,
     storyRefreshContext: StoryRefreshContext? = nil,
     storyViewRefreshContext: StoryViewRefreshContext? = nil
 ) -> AccountReplayedFinalState? {
@@ -152,7 +153,7 @@ func replayFinalState(
     }
 
     let prepass = ReplayPrepass.prepare(transaction: transaction, finalState: finalState)
-    let context = ReplayContext(accountManager: accountManager, postbox: postbox, accountPeerId: accountPeerId, mediaBox: mediaBox, encryptionProvider: encryptionProvider, transaction: transaction, finalState: finalState, removePossiblyDeliveredMessagesUniqueIds: removePossiblyDeliveredMessagesUniqueIds, policy: policy, prepass: prepass, storyReactionContext: storyReactionContext, storyRefreshContext: storyRefreshContext, storyViewRefreshContext: storyViewRefreshContext)
+    let context = ReplayContext(accountManager: accountManager, postbox: postbox, accountPeerId: accountPeerId, mediaBox: mediaBox, encryptionProvider: encryptionProvider, transaction: transaction, finalState: finalState, removePossiblyDeliveredMessagesUniqueIds: removePossiblyDeliveredMessagesUniqueIds, policy: policy, prepass: prepass, storyReactionContext: storyReactionContext, storyStarsInFlight: storyStarsInFlight, storyRefreshContext: storyRefreshContext, storyViewRefreshContext: storyViewRefreshContext)
     let operations = batchContentAndDeferStateOperations(finalState.state.operations)
     context.applyContentOperations(operations.content)
     context.applyStateAdvance(operations.stateAdvance)
@@ -192,6 +193,7 @@ final class ReplayContext {
     let policy: ReplayPolicy
     /// Input. The story replays consult the pending reactions and invalidate the story refreshes they supersede.
     let storyReactionContext: StoryReactionContext?
+    let storyStarsInFlight: StoryStarsInFlight?
     let storyRefreshContext: StoryRefreshContext?
     let storyViewRefreshContext: StoryViewRefreshContext?
 
@@ -304,6 +306,9 @@ final class ReplayContext {
     var invalidateGroupStats = Set<PeerGroupId>()
     /// Read by `finalize`: each previous-state hole ends below the batch's top message there.
     var topUpperHistoryBlockMessages: [PeerIdAndMessageNamespace: MessageId.Id] = [:]
+    /// Persisted by `finalize`, after the previous-state holes: each channel's synchronized-until message, its anchor
+    /// raised to it (`applyUpdateChannelSynchronizedUntilMessage`).
+    var synchronizedUntilRaises: [PeerId: MessageId.Id] = [:]
     /// Persisted by `finalize`: each thread's reply-count change (`addMessageThreadStatsDifference`).
     var messageThreadStatsDifferences: [MessageThreadKey: MessageThreadStatsRecord] = [:]
     /// Event.
@@ -351,7 +356,7 @@ final class ReplayContext {
     }
 
     /// Takes the replay's inputs and the prepass's results; every accumulator starts empty.
-    init(accountManager: AccountManager<TelegramAccountManagerTypes>, postbox: Postbox, accountPeerId: PeerId, mediaBox: MediaBox, encryptionProvider: EncryptionProvider, transaction: Transaction, finalState: AccountFinalState, removePossiblyDeliveredMessagesUniqueIds: [Int64: PeerId], policy: ReplayPolicy, prepass: ReplayPrepass, storyReactionContext: StoryReactionContext?, storyRefreshContext: StoryRefreshContext?, storyViewRefreshContext: StoryViewRefreshContext?) {
+    init(accountManager: AccountManager<TelegramAccountManagerTypes>, postbox: Postbox, accountPeerId: PeerId, mediaBox: MediaBox, encryptionProvider: EncryptionProvider, transaction: Transaction, finalState: AccountFinalState, removePossiblyDeliveredMessagesUniqueIds: [Int64: PeerId], policy: ReplayPolicy, prepass: ReplayPrepass, storyReactionContext: StoryReactionContext?, storyStarsInFlight: StoryStarsInFlight?, storyRefreshContext: StoryRefreshContext?, storyViewRefreshContext: StoryViewRefreshContext?) {
         self.accountManager = accountManager
         self.postbox = postbox
         self.accountPeerId = accountPeerId
@@ -362,6 +367,7 @@ final class ReplayContext {
         self.removePossiblyDeliveredMessagesUniqueIds = removePossiblyDeliveredMessagesUniqueIds
         self.policy = policy
         self.storyReactionContext = storyReactionContext
+        self.storyStarsInFlight = storyStarsInFlight
         self.storyRefreshContext = storyRefreshContext
         self.storyViewRefreshContext = storyViewRefreshContext
         self.peerActivityTimestamps = prepass.peerActivityTimestamps
@@ -553,8 +559,8 @@ final class ReplayContext {
                     // batchContentAndDeferStateOperations). The core path's refresh machine takes the update where the
                     // host receives it (`syncCoreRefreshTriggers`).
                     break
-                case let .UpdateAudioTranscription(messageId, id, isPending, text):
-                    self.applyUpdateAudioTranscription(messageId, id, isPending, text)
+                case let .UpdateAudioTranscription(messageId, id, isPending, text, timestamps):
+                    self.applyUpdateAudioTranscription(messageId, id, isPending, text, timestamps)
                 case .UpdateConfig:
                     self.applyUpdateConfig()
                 case let .UpdateExtendedMedia(messageId, apiExtendedMedia):
@@ -571,6 +577,8 @@ final class ReplayContext {
                     self.applyUpdateStoryStealthMode(data)
                 case let .UpdateStorySentReaction(peerId, id, reaction):
                     self.applyUpdateStorySentReaction(peerId, id, reaction)
+                case let .UpdateStoryExtendedMedia(peerId, id, extendedMedia):
+                    self.applyUpdateStoryExtendedMedia(peerId, id, extendedMedia)
                 case let .UpdateNewAuthorization(isUnconfirmed, hash, date, device, location):
                     self.applyUpdateNewAuthorization(isUnconfirmed, hash, date, device, location)
                 case let .UpdateNewBotConnection(confirmed, botId, date, device, location):
@@ -600,6 +608,8 @@ final class ReplayContext {
                     self.applyUpdateMonoForumNoPaidException(peerId, threadId, isFree)
                 case let .UpdateReadFeed(filterId, maxPosition):
                     self.applyUpdateReadFeed(filterId, maxPosition)
+                case let .UpdateFeedSettings(settings):
+                    self.applyUpdateFeedSettings(settings)
                 case let .UpdateStarGiftAuctionState(giftId, state):
                     self.applyUpdateStarGiftAuctionState(giftId, state)
                 case let .UpdateStarGiftAuctionMyState(giftId, state):
@@ -629,6 +639,7 @@ final class ReplayContext {
         // Likewise one written by a channel's answer ahead of the store and changed before the store caught up.
         forgetMessageCountersMovedBeforeCatchingUp(transaction: transaction)
         self.addHolesFromPreviousState()
+        self.applySynchronizedUntilRaises()
         self.applyForumTopicListResets()
         self.applyMessageThreadStatsDifferences()
         self.applyPeerActivityTimestamps()
