@@ -58,7 +58,7 @@ objc_library(
     srcs = glob([
         "Tests/**/*.m",
         "Tests/**/*.h",
-    ]),
+    ], allow_empty = True),
     deps = [
         ":NetworkPrimitives",
         ":NetworkPrimitivesPrivateHeaders",
