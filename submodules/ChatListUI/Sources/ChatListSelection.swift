@@ -40,7 +40,7 @@ public func chatListSelectionOptions(context: AccountContext, peerIds: Set<Engin
         }
     } else {
         return context.engine.data.subscribe(EngineDataList(
-            peerIds.map(TelegramEngine.EngineData.Item.Messages.PeerReadCounters.init)
+            peerIds.map { TelegramEngine.EngineData.Item.Messages.PeerReadCounters(id: $0) }
         ))
         |> map { readCounters -> ChatListSelectionOptions in
             var hasUnread = false
