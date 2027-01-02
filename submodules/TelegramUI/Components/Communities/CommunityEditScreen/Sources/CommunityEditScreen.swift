@@ -1589,7 +1589,7 @@ private final class CommunityEditScreenComponent: Component {
                     let rights = self.rightsWithUpdatedMode(self.selectedMode, current: nil)
                     signal = signal
                     |> then(component.context.engine.peers.updateDefaultChannelMemberBannedRights(peerId: communityId, rights: rights)
-                    |> castError(CommunityEditSaveError.self))
+                    |> mapError { _ -> CommunityEditSaveError in return .generic })
                 }
                 for peer in peersToLink {
                     signal = signal
@@ -1676,7 +1676,7 @@ private final class CommunityEditScreenComponent: Component {
                 let rights = self.rightsWithUpdatedMode(self.selectedMode, current: community.defaultBannedRights)
                 signal = signal
                 |> then(component.context.engine.peers.updateDefaultChannelMemberBannedRights(peerId: community.id, rights: rights)
-                |> castError(CommunityEditSaveError.self))
+                |> mapError { _ -> CommunityEditSaveError in return .generic })
             }
 
             self.saveDisposable.set((signal

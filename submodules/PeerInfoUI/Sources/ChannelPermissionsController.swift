@@ -21,6 +21,12 @@ import UndoUI
 import OldChannelsController
 import MessagePriceItem
 
+// Newgram: TelegramCore of 13.5.2 no longer has UpdateChannelSlowModeError, and this screen still needs both cases.
+private enum ChannelSlowModeUpgradeError {
+    case generic
+    case tooManyChannels
+}
+
 private final class ChannelPermissionsControllerArguments {
     let context: AccountContext
     
@@ -1226,7 +1232,7 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 presentControllerImpl?(progress, nil)
                 
                 let signal = context.engine.peers.convertGroupToSupergroup(peerId: view.peerId)
-                |> mapError { error -> UpdateChannelSlowModeError in
+                |> mapError { error -> ChannelSlowModeUpgradeError in
                     switch error {
                     case .tooManyChannels:
                         Queue.mainQueue().async {
@@ -1242,9 +1248,12 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                         return .generic
                     }
                 }
-                |> mapToSignal { upgradedPeerId -> Signal<EnginePeer.Id?, UpdateChannelSlowModeError> in
+                |> mapToSignal { upgradedPeerId -> Signal<EnginePeer.Id?, ChannelSlowModeUpgradeError> in
                     return context.engine.peers.updateChannelSlowModeInteractively(peerId: upgradedPeerId, timeout: modifiedSlowmodeTimeout == 0 ? nil : value)
-                    |> mapToSignal { _ -> Signal<EnginePeer.Id?, UpdateChannelSlowModeError> in
+                    |> mapError { _ -> ChannelSlowModeUpgradeError in
+                        return .generic
+                    }
+                    |> mapToSignal { _ -> Signal<EnginePeer.Id?, ChannelSlowModeUpgradeError> in
                         return .complete()
                     }
                     |> then(.single(upgradedPeerId))
