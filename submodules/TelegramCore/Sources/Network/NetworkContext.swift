@@ -350,9 +350,10 @@ open class MTDatacenterAuthAction: NSObject {
     public var replacesExistingKey = false
     public var probedPermanentKey: MTDatacenterAuthKey?
     public var bindError: MTRpcError?
-    private weak var owner: MTContext?
-    private var dc = 0
-    private var callback: ((MTDatacenterAuthAction, Bool) -> Void)?
+    // Newgram: final keeps these out of the vtable. RustDatacenterAuthAction in another module could not link to them.
+    private final weak var owner: MTContext?
+    private final var dc = 0
+    private final var callback: ((MTDatacenterAuthAction, Bool) -> Void)?
 
     public init(completion: @escaping (MTDatacenterAuthAction, Bool) -> Void) {
         callback = completion
@@ -368,7 +369,7 @@ open class MTDatacenterAuthAction: NSObject {
     public func complete() { finish(true) }
     public func fail() { finish(false) }
 
-    private func finish(_ success: Bool) {
+    private final func finish(_ success: Bool) {
         MTContext.contextQueue().dispatch(onQueue: {
             let callback = self.callback
             self.callback = nil
