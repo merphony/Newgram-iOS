@@ -87,7 +87,20 @@ public struct DualVideoMessageStrings {
             .none: strings.DualVideo_Mask_None,
             .beauty: strings.DualVideo_Mask_Beauty,
             .incognito: strings.DualVideo_Mask_Incognito,
-            .meme: strings.DualVideo_Mask_Meme
+            .meme: strings.DualVideo_Mask_Meme,
+            // Newgram
+            .puppy: Self.puppyName(languageCode: strings.baseLanguageCode)
         ]
+    }
+
+    private static func puppyName(languageCode: String) -> String {
+        switch languageCode {
+        case "ru", "be":
+            return "Щенок"
+        case "uk":
+            return "Цуценя"
+        default:
+            return "Puppy"
+        }
     }
 }

@@ -1,8 +1,10 @@
+import AppBundle
 import CoreGraphics
 import CoreImage
 import CoreVideo
 import Foundation
 import DualRoundVideoModel
+import ImageIO
 import Vision
 
 /// A mask on the front camera's picture, following the face — for now what Vision and Core Image allow: beauty (a
@@ -14,6 +16,8 @@ public enum DualCameraMask: Int, CaseIterable {
     case beauty
     case incognito
     case meme
+    // Newgram
+    case puppy
 
     /// On the dial: its icon (an SF Symbol); its name is `DualVideoMessageStrings.maskNames`.
     var symbol: String {
@@ -26,6 +30,8 @@ public enum DualCameraMask: Int, CaseIterable {
             return "square.grid.3x3"
         case .meme:
             return "eyes"
+        case .puppy:
+            return "pawprint"
         }
     }
 
@@ -41,6 +47,7 @@ final class DualCameraMasks {
     private var chosen = DualCameraMask.none
     private let faces = FaceTracker()
     private let beauty = BeautyRetouch()
+    private let puppy = PuppyMask()
 
     // Capture queue.
     private var shown = DualCameraMask.none
@@ -52,6 +59,7 @@ final class DualCameraMasks {
     /// Compiles what the masks need, off the calling queue (a mask chosen before starts as soon as it is ready).
     func prepare() {
         BeautyRetouch.prepare()
+        PuppyMask.prepare()
     }
 
     /// Any queue.
@@ -67,6 +75,8 @@ final class DualCameraMasks {
             self.lock.unlock()
             if newValue == .beauty {
                 BeautyRetouch.prepare()
+            } else if newValue == .puppy {
+                PuppyMask.prepare()
             }
         }
     }
@@ -102,15 +112,15 @@ final class DualCameraMasks {
             }
             face = self.faces.face(at: time)
         }
-        let output = self.render(mask, image, face: face)
+        let output = self.render(mask, image, face: face, time: time)
         guard isFading else {
             return output
         }
         let t = CGFloat(fade * fade * (3.0 - 2.0 * fade))
-        return self.render(self.previous, image, face: face).applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: output, kCIInputTimeKey: t]).cropped(to: image.extent)
+        return self.render(self.previous, image, face: face, time: time).applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: output, kCIInputTimeKey: t]).cropped(to: image.extent)
     }
 
-    private func render(_ mask: DualCameraMask, _ image: CIImage, face: (face: FaceTracker.Face, amount: CGFloat)?) -> CIImage {
+    private func render(_ mask: DualCameraMask, _ image: CIImage, face: (face: FaceTracker.Face, amount: CGFloat)?, time: Double) -> CIImage {
         switch mask {
         case .none:
             return image
@@ -120,6 +130,8 @@ final class DualCameraMasks {
             return face.map { Self.incognito(image, face: $0.face, amount: $0.amount) } ?? image
         case .meme:
             return face.map { Self.meme(image, face: $0.face, amount: $0.amount) } ?? image
+        case .puppy:
+            return face.map { self.puppy.apply(to: image, face: $0.face, amount: $0.amount, time: time) } ?? image
         }
     }
 
@@ -168,6 +180,166 @@ final class DualCameraMasks {
             return image
         }
         return pixels.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: image, kCIInputMaskImageKey: oval])
+    }
+}
+
+/// Newgram: a sleepy puppy. Furry ears on the head, a muzzle on the nose, letters "z" rising by the ear and a drop
+/// at the corner of the mouth. The pictures are Newgram's own (`DualVideoMask_puppy_*.png`); they follow the head as
+/// it tilts, turns aside, comes closer and moves away.
+private final class PuppyMask {
+    private struct Pictures {
+        let ear: CIImage
+        let muzzle: CIImage
+        let letter: CIImage
+        let drop: CIImage
+    }
+
+    /// Where a picture goes, in the face's own coordinates (spans from between the eyes, across and up).
+    private struct Placement {
+        /// The picture's point (0...1, y up) that lies at `position`, and that it turns about.
+        var anchor: CGPoint
+        var position: CGPoint
+        var width: CGFloat
+        /// Its height against the picture's own proportions.
+        var stretch: CGFloat = 1.0
+        /// Counterclockwise, in the picture as shown.
+        var angle: CGFloat = 0.0
+        var isMirrored = false
+        var opacity: CGFloat = 1.0
+    }
+
+    /// How far the nose's tip stands out before the eyes, and how far the ears are behind them, in spans: the head's
+    /// turn aside is told from the one and moves the other.
+    private static let noseDepth: CGFloat = 0.45
+    private static let earDepth: CGFloat = 0.55
+    private static let letterDuration = 3.0
+    private static let dropDuration = 3.4
+
+    func apply(to image: CIImage, face: FaceTracker.Face, amount: CGFloat, time: Double) -> CIImage {
+        let extent = image.extent
+        guard amount > 0.0, let pictures = Self.pictures, let face = FaceGeometry(face, in: extent) else {
+            return image
+        }
+        // The nose's tip: the lowest point of its crest.
+        let tip = face.features[.noseCrest]?.map { face.local($0) }.min(by: { $0.y < $1.y }) ?? CGPoint(x: 0.0, y: -0.62)
+        let turn = min(max(atan2(tip.x, Self.noseDepth), -0.7), 0.7)
+        // Turned aside, the eyes come closer together, the head stays as big.
+        let size = 1.0 / cos(turn)
+        // It grows out as the face is found.
+        let grown = 0.7 + 0.3 * amount
+        var output = image
+        let put = { (picture: CIImage, placement: Placement) in
+            output = Self.put(picture, placement, face: face, opacity: placement.opacity * amount).composited(over: output)
+        }
+
+        // The ears, one twitching now and then.
+        let beat = time.truncatingRemainder(dividingBy: 4.2)
+        let twitch = beat < 0.5 ? CGFloat(sin(beat / 0.5 * Double.pi * 3.0) * (1.0 - beat / 0.5)) * 0.09 : 0.0
+        for side in [CGFloat(-1.0), 1.0] {
+            put(pictures.ear, Placement(
+                anchor: CGPoint(x: 0.5, y: 0.1),
+                position: CGPoint(x: (side * 0.86 * cos(turn) - Self.earDepth * sin(turn)) * size, y: 0.8 * size),
+                width: 1.08 * size * grown * (0.8 + 0.2 * cos(turn)),
+                angle: -side * 0.2 + (side > 0.0 ? twitch : 0.0),
+                isMirrored: side < 0.0
+            ))
+        }
+
+        // The muzzle, its nose over the face's.
+        put(pictures.muzzle, Placement(
+            anchor: CGPoint(x: 0.5, y: 0.667),
+            position: CGPoint(x: tip.x + 0.12 * sin(turn) * size, y: tip.y + 0.06 * size),
+            width: 1.34 * size * grown,
+            stretch: 0.86
+        ))
+
+        // The drop hangs straight down whatever the head's tilt: it swells, then falls.
+        let roll = atan2(face.across.y, face.across.x)
+        let corner = face.features[.outerLips]?.map { face.local($0) }.max(by: { $0.x < $1.x }) ?? CGPoint(x: 0.42, y: -1.1)
+        let fall = time.truncatingRemainder(dividingBy: Self.dropDuration) / Self.dropDuration
+        let swelling = CGFloat(min(fall / 0.8, 1.0))
+        let falling = CGFloat(max((fall - 0.8) / 0.2, 0.0))
+        let down = 0.55 * falling * falling * size
+        put(pictures.drop, Placement(
+            anchor: CGPoint(x: 0.5, y: 0.93),
+            position: CGPoint(x: corner.x + 0.04 * size - down * sin(roll), y: corner.y - 0.02 * size - down * cos(roll)),
+            width: (0.1 + 0.13 * swelling * (2.0 - swelling)) * size,
+            angle: -roll,
+            opacity: 1.0 - falling
+        ))
+
+        // Three letters on their way up from the ear, each bigger than it was.
+        for index in 0 ..< 3 {
+            let t = CGFloat((time / Self.letterDuration + Double(index) / 3.0).truncatingRemainder(dividingBy: 1.0))
+            put(pictures.letter, Placement(
+                anchor: CGPoint(x: 0.5, y: 0.5),
+                position: CGPoint(x: (1.4 + 0.4 * t + 0.07 * sin(t * 9.0) - Self.earDepth * sin(turn)) * size, y: (0.75 + 1.2 * t) * size),
+                width: (0.2 + 0.24 * t) * size,
+                angle: -0.15 + 0.2 * sin(t * 7.0),
+                opacity: min(t / 0.15, 1.0) * min((1.0 - t) / 0.3, 1.0)
+            ))
+        }
+        return output.cropped(to: extent)
+    }
+
+    private static func put(_ picture: CIImage, _ placement: Placement, face: FaceGeometry, opacity: CGFloat) -> CIImage {
+        let pixels = picture.extent.size
+        let scale = placement.width / pixels.width
+        let x = scale * (placement.isMirrored ? -1.0 : 1.0)
+        let y = scale * placement.stretch
+        // The picture's sides in the face's own coordinates, then in the frame.
+        let side = CGPoint(x: cos(placement.angle) * x, y: sin(placement.angle) * x)
+        let rise = CGPoint(x: -sin(placement.angle) * y, y: cos(placement.angle) * y)
+        let inFrame = { (vector: CGPoint) in
+            return CGPoint(x: (face.across.x * vector.x + face.up.x * vector.y) * face.span, y: (face.across.y * vector.x + face.up.y * vector.y) * face.span)
+        }
+        let a = inFrame(side)
+        let b = inFrame(rise)
+        let origin = face.point(placement.position.x, placement.position.y)
+        let anchor = CGPoint(x: placement.anchor.x * pixels.width, y: placement.anchor.y * pixels.height)
+        let transform = CGAffineTransform(a: a.x, b: a.y, c: b.x, d: b.y, tx: origin.x - a.x * anchor.x - b.x * anchor.y, ty: origin.y - a.y * anchor.x - b.y * anchor.y)
+        let placed = picture.transformed(by: transform, highQualityDownsample: true)
+        guard opacity < 0.999 else {
+            return placed
+        }
+        return placed.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0.0, y: 0.0, z: 0.0, w: max(opacity, 0.0))])
+    }
+
+    // MARK: Pictures
+
+    private static let lock = NSLock()
+    private static var loaded: Pictures?
+    private static var isPreparing = false
+
+    private static var pictures: Pictures? {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.loaded
+    }
+
+    /// Reads the pictures off the capture queue, once (the mask starts as soon as they are ready).
+    static func prepare() {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        guard !self.isPreparing else {
+            return
+        }
+        self.isPreparing = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let ear = self.picture("ear"), let muzzle = self.picture("muzzle"), let letter = self.picture("z"), let drop = self.picture("drop") else {
+                return
+            }
+            self.lock.lock()
+            self.loaded = Pictures(ear: ear, muzzle: muzzle, letter: letter, drop: drop)
+            self.lock.unlock()
+        }
+    }
+
+    private static func picture(_ name: String) -> CIImage? {
+        guard let path = getAppBundle().path(forResource: "DualVideoMask_puppy_" + name, ofType: "png"), let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else {
+            return nil
+        }
+        return CIImage(cgImage: image, options: [.colorSpace: NSNull()])
     }
 }
 
@@ -433,6 +605,7 @@ private final class FaceTracker {
         case rightBrow
         case outerLips
         case innerLips
+        case noseCrest
     }
 
     struct Face: Equatable {
@@ -469,6 +642,7 @@ private final class FaceTracker {
                 .rightBrow: landmarks.rightEyebrow,
                 .outerLips: landmarks.outerLips,
                 .innerLips: landmarks.innerLips,
+                .noseCrest: landmarks.noseCrest,
             ]
             self.features = regions.compactMapValues { points($0) }
         }
