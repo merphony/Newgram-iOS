@@ -1162,7 +1162,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
                         forwardInfo: forwardInfo,
                         folders: folders,
                         music: result.music,
-                        uploadInfo: results.count > 1 ? StoryUploadInfo(groupingId: groupingId, index: index, total: Int32(results.count)) : nil
+                        uploadInfo: results.count > 1 ? StoryUploadInfo(groupingId: groupingId, index: index, total: Int32(results.count)) : nil,
+                        price: nil
                     )
                     |> deliverOnMainQueue).startStandalone(next: { stableId in
                         moveStorySource(engine: context.engine, peerId: context.account.peerId, from: result.randomId, to: Int64(stableId))

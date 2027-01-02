@@ -303,6 +303,8 @@ public final class StoryContentContextImpl: StoryContentContext {
                                     return peers[id].flatMap(EnginePeer.init)
                                 },
                                 reactions: views.reactions,
+                                topReactors: views.topReactors,
+                                paidUnlocksCount: views.paidUnlocksCount,
                                 hasList: views.hasList
                             )
                         },
@@ -318,6 +320,9 @@ public final class StoryContentContextImpl: StoryContentContext {
                         isEdited: item.isEdited,
                         isMy: item.isMy,
                         myReaction: item.myReaction,
+                        paid: item.paid,
+                        myPaidReactionCount: item.myPaidReactionCount,
+                        myPaidReactionPrivacy: item.myPaidReactionPrivacy,
                         forwardInfo: forwardInfo,
                         music: item.music.flatMap(EngineMedia.init),
                         author: item.authorId.flatMap { peers[$0].flatMap(EnginePeer.init) },
@@ -357,6 +362,9 @@ public final class StoryContentContextImpl: StoryContentContext {
                                 isEdited: false,
                                 isMy: true,
                                 myReaction: nil,
+                                paid: nil,
+                                myPaidReactionCount: 0,
+                                myPaidReactionPrivacy: nil,
                                 forwardInfo: pendingForwardsInfo[item.randomId],
                                 music: item.music.flatMap(EngineMedia.init),
                                 author: nil,
@@ -1354,6 +1362,8 @@ public final class SingleStoryContentContextImpl: StoryContentContext {
                                 return peers[id].flatMap(EnginePeer.init)
                             },
                             reactions: views.reactions,
+                            topReactors: views.topReactors,
+                            paidUnlocksCount: views.paidUnlocksCount,
                             hasList: views.hasList
                         )
                     },
@@ -1369,6 +1379,9 @@ public final class SingleStoryContentContextImpl: StoryContentContext {
                     isEdited: itemValue.isEdited,
                     isMy: itemValue.isMy,
                     myReaction: itemValue.myReaction,
+                    paid: itemValue.paid,
+                    myPaidReactionCount: itemValue.myPaidReactionCount,
+                    myPaidReactionPrivacy: itemValue.myPaidReactionPrivacy,
                     forwardInfo: forwardInfo,
                     music: itemValue.music.flatMap(EngineMedia.init),
                     author: itemValue.authorId.flatMap { peers[$0].flatMap(EnginePeer.init) },
@@ -2296,6 +2309,8 @@ private func getCachedStory(storyId: StoryId, transaction: Transaction) -> Engin
                         return transaction.getPeer(id).flatMap(EnginePeer.init)
                     },
                     reactions: views.reactions,
+                    topReactors: views.topReactors,
+                    paidUnlocksCount: views.paidUnlocksCount,
                     hasList: views.hasList
                 )
             },
@@ -2311,6 +2326,9 @@ private func getCachedStory(storyId: StoryId, transaction: Transaction) -> Engin
             isEdited: item.isEdited,
             isMy: item.isMy,
             myReaction: item.myReaction,
+            paid: item.paid,
+            myPaidReactionCount: item.myPaidReactionCount,
+            myPaidReactionPrivacy: item.myPaidReactionPrivacy,
             forwardInfo: item.forwardInfo.flatMap { EngineStoryItem.ForwardInfo($0, transaction: transaction) },
             music: item.music.flatMap(EngineMedia.init),
             author: item.authorId.flatMap { transaction.getPeer($0).flatMap(EnginePeer.init) },
