@@ -109,7 +109,7 @@ extension AyuGramPluginTL {
             return self.object("documentAttributeCustomEmoji", [
                 "free": self.flag(!isPremium), "text_color": self.flag(isSingleColor), "alt": alt, "stickerset": self.stickers(packReference)
             ])
-        case let .Video(duration, size, flags, preloadSize, coverTime, videoCodec):
+        case let .Video(duration, size, flags, preloadSize, coverTime, videoCodec, _):
             return self.object("documentAttributeVideo", [
                 "round_message": self.flag(flags.contains(.instantRoundVideo)), "supports_streaming": self.flag(flags.contains(.supportsStreaming)),
                 "nosound": self.flag(flags.contains(.isSilent)), "duration": duration, "w": size.width, "h": size.height,

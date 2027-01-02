@@ -429,18 +429,22 @@ public final class ChunkMediaPlayerV2: ChunkMediaPlayer {
     private var videoRecoveryNotBefore: Double = 0.0
 
     private func recoverVideoRendererIfNeeded() {
+        // A player with a frame output of its own has no display layer to recover.
+        guard let videoRenderer = self.videoRenderer else {
+            return
+        }
         let failed: Bool
         let requiresFlush: Bool
         let error: Error?
         if #available(iOS 17.0, *) {
-            let renderer = self.videoRenderer.sampleBufferRenderer
+            let renderer = videoRenderer.sampleBufferRenderer
             failed = renderer.status == .failed
             requiresFlush = renderer.requiresFlushToResumeDecoding
             error = renderer.error
         } else {
-            failed = self.videoRenderer.status == .failed
-            requiresFlush = self.videoRenderer.requiresFlushToResumeDecoding
-            error = self.videoRenderer.error
+            failed = videoRenderer.status == .failed
+            requiresFlush = videoRenderer.requiresFlushToResumeDecoding
+            error = videoRenderer.error
         }
         if !failed && !requiresFlush {
             return
@@ -452,9 +456,9 @@ public final class ChunkMediaPlayerV2: ChunkMediaPlayer {
         self.videoRecoveryNotBefore = now + 1.0
         AyuGramSessionLog.log("video: renderer \(failed ? "failed" : "interrupted"), \(error.map { String(describing: $0) } ?? "no error"), thermal \(ProcessInfo.processInfo.thermalState.rawValue); restarting")
         if #available(iOS 17.0, *) {
-            self.videoRenderer.sampleBufferRenderer.flush()
+            videoRenderer.sampleBufferRenderer.flush()
         } else {
-            self.videoRenderer.flush()
+            videoRenderer.flush()
         }
         let timestamp = self.pendingSeekTimestamp ?? self.renderSynchronizer.currentTime().seconds
         self.seek(timestamp: timestamp.isFinite ? timestamp : 0.0, play: nil, notify: false, force: true)

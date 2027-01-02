@@ -268,7 +268,7 @@ func ayuGramNftSearchController(context: AccountContext, isAdded: @escaping (Str
 }
 
 private func ayuGramNftCollectionController(context: AccountContext, gift: StarGift.Gift, isAdded: @escaping (String) -> Bool, onPick: @escaping (StarGift.UniqueGift) -> Bool, onRemove: @escaping (StarGift.UniqueGift) -> Void) -> ViewController {
-    let resaleContext = ResaleGiftsContext(account: context.account, giftId: gift.id, forCrafting: false)
+    let resaleContext = ResaleGiftsContext(account: context.account, source: .collection(giftId: gift.id), forCrafting: false)
     resaleContext.updateSorting(.number)
     let holder = AyuNftSearchHolder(resaleContext: resaleContext)
     var number = ""

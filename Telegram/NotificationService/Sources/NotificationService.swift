@@ -1648,7 +1648,7 @@ private final class NotificationServiceHandler {
                         case .dropSimBindPush:
                             Logger.shared.log("NotificationService \(episode)", "SimBind: verification push, dropped")
 
-                            let content = NotificationContent(isLockedMessage: nil)
+                            let content = NotificationContent(sgStatus: sgStatus, isLockedMessage: nil)
                             updateCurrentContent(content)
                             completed()
                         case let .poll(peerId, initialContent, messageId, reportDelivery, enableInlineEmoji):
